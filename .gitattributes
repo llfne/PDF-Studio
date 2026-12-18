@@ -1,0 +1,11 @@
+Vendor/** linguist-vendored
+Resources/** linguist-vendored
+docs/** linguist-documentation
+*.a binary
+*.so binary
+*.dylib binary
+*.zip binary
+*.gz binary
+*.pdf binary
+*.png binary
+*.icns binary

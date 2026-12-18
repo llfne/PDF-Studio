@@ -1,0 +1,43 @@
+PDF Studio 1.2.0 | arm64 | macOS 27.2.1 | Xcode 27.3
+bash Tests/test.sh | exit 0
+af7a82d1d73ee859eb914a1ad65b18cb92b20536f04a718e8e6003fd83190276  dist/PDF Studio-1.2.0-arm64.zip
+PASS: four rotations, relative margins, mirroring, range parsing, invalid crop, mm formatting
+PASS: AES, password prompt, rotation, UserUnit, raw streams, text, image, annotation, split, merge
+PASS: lossless monochrome Flate, two-colour palette, text and annotation removal, sectional labels, owner validation, broken input
+PASS: 1000 mixed-size pages, rotations, shared content and output bounds
+PASS: CCITT Group 4, arithmetic JBIG2, JBIG2 auto, Flate, smallest candidate and 1-bit roundtrip
+PASS: compact object streams, rendered pixels, soft mask RGBA and palette
+PASS: inline images, original resolution and selectable pixel deduplication
+PASS: collection face and outline conversion Helvetica.ttc
+PASS: collection face and outline conversion Hiragino Sans GB.ttc
+PASS: recover GBK-EUC-H / Adobe-GB1 with missing ToUnicode
+PASS: mixed one and two byte GBK, TJ kerning preserved
+PASS: reverse embedded TrueType glyph indices when ToUnicode is missing
+PASS: refuse unavailable Chinese glyphs before writing
+PASS: full XML restores original stream bytes, qpdf JSON includes streams and trailer
+PASS: apply multiple changes to standalone array object
+PASS: full-bleed 1280px raster, AES preview, rotated documents
+PASS: all executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved
+PASS expansion, crop, split and merge with empty PATH
+PASS: bundled isolated Python and FontTools under empty PATH
+PASS: chapter split, front matter, duplicate bookmarks and external targets
+PASS: replaced file and split subset
+PASS: separately supplied owner password
+PASS: PDFPatcher sample XML, GB2312, hierarchy
+PASS: branch reorder, parent deletion and XYZ bookmark XML roundtrip
+PASS: uniform A4 merged output, seven pages
+PASS: 2 degree scan detected with correction -2.05
+PASS: bookmarks, XPath, regex, TOC, split, merge, remap, metadata, link, rotation, coordinates, object edit, XML, cleanup, labels
+PASS: legacy page ranges, rotation, MediaBox and CropBox
+PASS: legacy XML styles, colour, dimensions, XYZ, FitR, safe actions, viewer flags, labels, links and PDF readback
+PASS: OCR XML positions and searchable PDF overlay on rotated page
+PASS: legacy TXT custom indentation, full-width digits, page offset, labels, metadata and roundtrip
+PASS: native PDFKit finds Chinese and mixed-width text after GBK and TrueType recovery
+PASS: extract/PNG/images to PDF/font
+PASS: OCR
+PASS: independent OCR text extraction and pixel equality at 108 dpi
+PASS: CID TrueType font embedded, Chinese and Latin text, nonblank render
+PASS: 1-bit indexed RGB palette and 8-bit soft mask extraction
+PASS: original DCT JPEG bytes preserved during extraction
+PDFium, 72 dpi, smoothing on, 5 differing channels, largest delta 1/255
+PASS: exact white expansion, crop, original pixels with path smoothing disabled, bounded edge antialiasing at 72 dpi

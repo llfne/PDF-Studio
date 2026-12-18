@@ -1,0 +1,9 @@
+PDF Studio includes qpdf 12.4.3 (Apache License 2.0). See LICENSE.txt and NOTICE.md.
+This software is based in part on the work of the Independent JPEG Group.
+See IJG.txt for the license of IJG JPEG 9f.
+
+PDFium build 7999 (pdfium-binaries, from pypdfium2 5.13.0 arm64). See PDFium/.
+libtiff, liblzma, libjpeg-turbo and zlib-ng are from Pillow 13.0.0 arm64. See Pillow-components.txt.
+Character mapping data derived from pdfminer.six 20251230, including Adobe Glyph List data. See pdfminer-six.txt and Adobe-glyph-data.txt.
+The lossless generic-region encoder incorporates jbig2arith from agl/jbig2enc 0.30 (Apache-2.0).
+The isolated font worker includes CPython 3.12.16 and FontTools 4.63.0. See Python.txt and FontTools.txt.
