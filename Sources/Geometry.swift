@@ -43,6 +43,7 @@ struct Recipe: Codable, Equatable {
     var scope = Scope.all
     var range = ""
     var paper: Paper?
+    var note: NotePaper?
     static func parse(_ text: String) -> Double? {
         let s = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "−", with: "-")
             .replacingOccurrences(of: "，", with: ".").replacingOccurrences(of: ",", with: ".")
@@ -73,7 +74,8 @@ struct Recipe: Codable, Equatable {
             target = CGSize(width: w, height: h)
         }
         return Rule(
-            relative: relative, edges: v, mirror: mirror, scope: scope, selection: selection, paper: target)
+            relative: relative, edges: v, mirror: mirror, scope: scope, selection: selection, paper: target,
+            note: note)
     }
 }
 struct Problem: LocalizedError {
@@ -87,6 +89,7 @@ struct Rule {
     let scope: Scope
     let selection: [ClosedRange<Int>]
     let paper: CGSize?
+    let note: NotePaper?
     func matches(_ number: Int) -> Bool {
         switch scope {
         case .all: return true

@@ -1,11 +1,16 @@
+import PDFKit
 import SwiftUI
 
 // All accesses to the Core Graphics document are serialized off the UI thread.
 final class Renderer {
     let queue = OperationQueue()
     let source: Source
-    var pdf: CGPDFDocument?
-    init(_ file: Source) {
+    var anchor = 0
+    private let includeAnnotations: Bool
+    private var annotated: PDFDocument?
+    var pdf: CGPDFDocument? { didSet { if pdf == nil { annotated = nil } } }
+    init(_ file: Source, includeAnnotations: Bool = false) {
+        self.includeAnnotations = includeAnnotations
         source = file
         queue.maxConcurrentOperationCount = 1
         queue.qualityOfService = .userInitiated
@@ -47,6 +52,21 @@ final class Renderer {
         }
         c.translateBy(x: -s.x, y: -s.y)
         c.drawPDFPage(page)
+        // Keep OCR, pixel analysis and redaction on the original content stream.
+        if includeAnnotations, let dictionary = page.dictionary {
+            var array: CGPDFArrayRef?
+            if CGPDFDictionaryGetArray(dictionary, "Annots", &array), let array, CGPDFArrayGetCount(array) > 0 {
+                if annotated == nil {
+                    annotated = PDFDocument(url: source.url)
+                    if annotated?.isLocked == true { _ = annotated?.unlock(withPassword: source.password) }
+                }
+                for annotation in annotated?.page(at: i)?.annotations ?? [] where annotation.shouldDisplay {
+                    c.saveGState()
+                    annotation.draw(with: .cropBox, in: c)
+                    c.restoreGState()
+                }
+            }
+        }
         return c.makeImage()
     }
 }
@@ -84,11 +104,11 @@ final class PaperCanvas: NSView {
         if !changing && previousSize != enclosingScrollView?.contentSize { layoutPages(nil) }
     }
     func refresh(_ file: Source, _ recipe: Recipe, _ mode: ViewMode, _ zoom: Double, _ fit: Bool, _ jump: Jump) {
-        let reset = renderer?.source.id != file.id
+        let reset = renderer?.source.id != file.id || renderer?.source.url != file.url
         let rebuild = reset || recipe != self.recipe || mode != self.mode || zoom != self.zoom || fit != widthFit
         if reset {
             renderer?.queue.cancelAllOperations()
-            renderer = Renderer(file)
+            renderer = Renderer(file, includeAnnotations: true)
             cache.removeAllObjects()
             pending.removeAll()
             failed.removeAll()
@@ -98,7 +118,7 @@ final class PaperCanvas: NSView {
         self.mode = mode
         self.zoom = zoom
         widthFit = fit
-        let target = reset ? 0 : (jump != self.jump ? jump.index : nil)
+        let target = reset ? jump.index : (jump != self.jump ? jump.index : nil)
         self.jump = jump
         if rebuild {
             layoutPages(target)
@@ -196,6 +216,11 @@ final class PaperCanvas: NSView {
             report?(visibleIndex, renderer.source.id)
         }
         let range = max(0, first(rect.minY) - 1)...min(sheets.count - 1, first(rect.maxY) + 1)
+        // Long scroll sessions otherwise retain Core Graphics page resources.
+        if pending.isEmpty && abs(visibleIndex - renderer.anchor) >= 64 {
+            renderer.anchor = visibleIndex
+            renderer.queue.addOperation { [weak renderer] in renderer?.pdf = nil }
+        }
         for i in Array(pending.keys) where !range.contains(i) { pending.removeValue(forKey: i)?.cancel() }
         for i in range.sorted(by: { abs($0 - visibleIndex) < abs($1 - visibleIndex) }) {
             let b = sheets[i].original
@@ -256,6 +281,20 @@ final class PaperCanvas: NSView {
                     at: NSPoint(x: s.area.midX - 35, y: s.area.midY),
                     withAttributes: [.foregroundColor: NSColor.gray])
             }
+            if mode != .original, let note = recipe.note, note.active, let p = renderer?.source.pages[i],
+                s.original != s.final
+            {
+                let k = s.original.width / p.width
+                c.saveGState()
+                c.translateBy(x: s.final.minX, y: s.final.minY)
+                c.scaleBy(x: k, y: k)
+                note.draw(
+                    c, size: CGSize(width: s.final.width / k, height: s.final.height / k),
+                    original: CGRect(
+                        x: (s.original.minX - s.final.minX) / k, y: (s.original.minY - s.final.minY) / k,
+                        width: p.width, height: p.height))
+                c.restoreGState()
+            }
             if mode == .guides && s.original != s.final {
                 func shade(_ a: CGRect, _ b: CGRect, _ color: NSColor) {
                     c.setFillColor(color.cgColor)
@@ -263,7 +302,9 @@ final class PaperCanvas: NSView {
                     c.addRect(a.intersection(b))
                     c.fillPath(using: .evenOdd)
                 }
-                shade(s.final, s.original, NSColor.systemBlue.withAlphaComponent(0.16))
+                if recipe.note?.active != true {
+                    shade(s.final, s.original, NSColor.systemTeal.withAlphaComponent(0.1))
+                }
                 shade(s.original, s.final, NSColor.systemRed.withAlphaComponent(0.30))
                 c.setStrokeColor(NSColor.systemBlue.cgColor)
                 c.setLineWidth(2)

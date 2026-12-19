@@ -2,53 +2,82 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 final class Delegate: NSObject, NSApplicationDelegate {
-    func applicationWillTerminate(_ notification: Notification) { Studio.shared.releaseImports() }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let model = Studio.shared
+        if !model.busy.isEmpty || model.tools { return .terminateCancel }
+        return !model.hasRevisions || model.confirmDiscard("退出并放弃会话中的工作副本？") ? .terminateNow : .terminateCancel
+    }
+    func applicationWillTerminate(_ notification: Notification) {
+        Studio.shared.trackingSession = false
+        UserDefaults.standard.removeObject(forKey: SessionState.key)
+        Studio.shared.releaseImports()
+        RevisionFolder.cleanup()
+    }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func application(_ application: NSApplication, open urls: [URL]) { Studio.shared.load(urls) }
-    func applicationDidFinishLaunching(_ notification: Notification) { NSApp.activate(ignoringOtherApps: true) }
-}
-@main struct PDFStudioApp: App {
-    @NSApplicationDelegateAdaptor(Delegate.self) var delegate
-    @StateObject var studio = Studio.shared
-    var body: some Scene {
-        Window("PDF Studio", id: "main") {
-            Content(model: studio).frame(minWidth: 996, minHeight: 640)
-        }.defaultSize(width: 1240, height: 800)
-            .commands {
-                CommandGroup(replacing: .newItem) {
-                    Button("导入 PDF 或图片…") { studio.open() }.keyboardShortcut("o")
-                    Button("导出…") { studio.export() }.keyboardShortcut("e").disabled(
-                        studio.files.isEmpty || !studio.busy.isEmpty)
-                }
-                CommandMenu("预览") {
-                    Button("放大") { studio.zoom = min(6, studio.zoom * 1.2) }.keyboardShortcut("=")
-                    Button("缩小") { studio.zoom = max(0.35, studio.zoom / 1.2) }.keyboardShortcut("-")
-                    Button("适合整页") {
-                        studio.fitWidth = false
-                        studio.zoom = 1
-                    }.keyboardShortcut("0")
-                    Divider()
-                    Button("上一页") { studio.go(studio.number - 1) }.keyboardShortcut(.upArrow)
-                    Button("下一页") { studio.go(studio.number + 1) }.keyboardShortcut(.downArrow)
-                }
-            }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.activate(ignoringOtherApps: true)
+        Studio.shared.resumeSession()
     }
 }
+#if !VIEW_TEST
+    @main struct PDFStudioApp: App {
+        @NSApplicationDelegateAdaptor(Delegate.self) var delegate
+        @StateObject var studio = Studio.shared
+        var body: some Scene {
+            Window("PDF Studio", id: "main") {
+                Content(model: studio).frame(minWidth: 996, minHeight: 640)
+            }.defaultSize(width: 1240, height: 800)
+                .commands {
+                    CommandGroup(replacing: .newItem) {
+                        Button("导入 PDF 或图片…") { studio.open() }.keyboardShortcut("o")
+                        Button("导出…") { studio.export() }.keyboardShortcut("e").disabled(
+                            studio.files.isEmpty || !studio.busy.isEmpty)
+                    }
+                    CommandGroup(after: .undoRedo) {
+                        Button("撤销工作区修改") { studio.travel(redo: false) }.keyboardShortcut(
+                            "z", modifiers: [.command, .option]
+                        )
+                        .disabled(studio.past.isEmpty || studio.tools || !studio.busy.isEmpty)
+                        Button("重做工作区修改") { studio.travel(redo: true) }.keyboardShortcut(
+                            "z", modifiers: [.command, .option, .shift]
+                        )
+                        .disabled(studio.future.isEmpty || studio.tools || !studio.busy.isEmpty)
+                    }
+                    CommandMenu("预览") {
+                        Button("全文搜索") { studio.searching.toggle() }.keyboardShortcut("f")
+                            .disabled(studio.files.isEmpty || studio.tools || !studio.busy.isEmpty)
+                        Button("放大") { studio.zoom = min(6, studio.zoom * 1.2) }.keyboardShortcut("=")
+                        Button("缩小") { studio.zoom = max(0.35, studio.zoom / 1.2) }.keyboardShortcut("-")
+                        Button("适合整页") {
+                            studio.fitWidth = false
+                            studio.zoom = 1
+                        }.keyboardShortcut("0")
+                        Divider()
+                        Button("上一页") { studio.go(studio.number - 1) }.keyboardShortcut(.upArrow)
+                        Button("下一页") { studio.go(studio.number + 1) }.keyboardShortcut(.downArrow)
+                    }
+                }
+        }
+    }
+
+#endif
 
 struct Content: View {
     @ObservedObject var model: Studio
     @State private var dropping = false
+    @State private var pendingEdit: (Source, String)?
     var body: some View {
         ZStack {
             if model.files.isEmpty {
                 Welcome(model: model)
             } else {
                 HStack(spacing: 0) {
-                    Sidebar(model: model).frame(width: 214).background(.regularMaterial)
+                    Sidebar(model: model).frame(width: 190).background(.regularMaterial)
                     Divider()
                     Workspace(model: model).frame(maxWidth: .infinity, maxHeight: .infinity)
                     Divider()
-                    Inspector(model: model).frame(width: 292).background(Color(nsColor: .windowBackgroundColor))
+                    Inspector(model: model).frame(width: 310).background(Color(nsColor: .windowBackgroundColor))
                 }
             }
             if dropping {
@@ -66,9 +95,24 @@ struct Content: View {
                 }.padding(24).background(.thickMaterial, in: RoundedRectangle(cornerRadius: 16)).shadow(radius: 14)
             }
         }
-        .sheet(isPresented: $model.tools, onDismiss: { if model.busy.isEmpty { model.finish() } }) {
+        .tint(Color.sea)
+        .sheet(
+            isPresented: $model.tools,
+            onDismiss: {
+                // The old grid still references the original page indices until its sheet is gone.
+                if let edit = pendingEdit {
+                    model.apply(edit.0, named: edit.1)
+                    pendingEdit = nil
+                }
+                if model.busy.isEmpty { model.finish() }
+            }
+        ) {
             if let file = model.current {
-                Toolbox(file: file, initialPage: model.number + 1, all: model.files) { model.pending.append($0) }
+                Toolbox(
+                    file: file, initialPage: model.number + 1, all: model.files,
+                    importCopy: { model.pending.append($0) }, applyRevision: { pendingEdit = ($0, $1) },
+                    design: model.recipe, tool: Tool(rawValue: model.startTool) ?? .grid
+                ).tint(Color.sea)
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -115,7 +159,7 @@ struct Welcome: View {
             VStack(spacing: 16) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 132, height: 132)
                 Text("PDF Studio").font(.system(size: 38, weight: .bold, design: .rounded))
-                Text("为页面留出空间，或裁去多余的边缘。").font(.title3).foregroundStyle(.secondary)
+                Text("给讲义加一栏笔记，或整理整本扫描书。").font(.title3).foregroundStyle(.secondary)
                 VStack(spacing: 14) {
                     Button {
                         model.open()
@@ -158,6 +202,7 @@ struct Sidebar: View {
                 }.help("添加 PDF 或图片  ⌘O")
             }.padding(16)
             Button {
+                model.startTool = ""
                 model.tools = true
             } label: {
                 Label("文稿工具箱…", systemImage: "wrench.and.screwdriver").frame(maxWidth: .infinity).padding(
@@ -166,6 +211,41 @@ struct Sidebar: View {
             .keyboardShortcut("t", modifiers: [.command, .shift]).help("整理页面、编辑书签、转换图片、识别文字及更多工具").padding(
                 .horizontal, 12
             ).padding(.bottom, 14)
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach([Tool.grid, .markup, .scanLab, .compress, .flow], id: \.self) { entry in
+                    Button {
+                        model.startTool = entry.rawValue
+                        model.tools = true
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: entry.icon).foregroundStyle(Color.sea).frame(width: 19)
+                            Text(entry.rawValue)
+                            Spacer()
+                        }.padding(.vertical, 5).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+            }.padding(.horizontal, 16)
+            Divider().padding(.vertical, 12)
+            HStack {
+                Button {
+                    model.travel(redo: false)
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                }
+                .disabled(model.past.isEmpty).help("撤销 " + (model.past.last?.name ?? ""))
+                Button {
+                    model.travel(redo: true)
+                } label: {
+                    Image(systemName: "arrow.uturn.forward")
+                }
+                .disabled(model.future.isEmpty).help("重做 " + (model.future.last?.name ?? ""))
+                Spacer()
+                Button {
+                    model.searching.toggle()
+                } label: {
+                    Label("搜索", systemImage: "magnifyingglass")
+                }.help("全文搜索 ⌘F")
+            }.buttonStyle(.borderless).padding(.horizontal, 18).padding(.bottom, 12)
             ScrollView {
                 LazyVStack(spacing: 4) {
                     ForEach(model.files) { file in
@@ -184,13 +264,14 @@ struct Sidebar: View {
                                     Text(
                                         "\(file.pages.count) 页" + (file.encrypted ? " · 已加密" : "")
                                             + (file.warning ? " · 需核对" : "")
+                                            + (file.folder != nil ? " · 工作副本" : "")
                                     ).font(.caption).opacity(0.78)
                                 }
                                 Spacer(minLength: 0)
                             }.padding(.horizontal, 12).padding(.vertical, 10).contentShape(Rectangle())
                         }.buttonStyle(.plain).foregroundColor(active ? .white : .primary)
                             .background(
-                                active ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 9)
+                                active ? Color.sea : Color.clear, in: RoundedRectangle(cornerRadius: 9)
                             )
                             .contextMenu {
                                 Button("在访达中显示") {
@@ -210,12 +291,12 @@ struct Sidebar: View {
             HStack(spacing: 14) {
                 let index = model.files.firstIndex { $0.id == model.selected } ?? 0
                 Button {
-                    if index > 0 { model.files.swapAt(index, index - 1) }
+                    if index > 0 { model.swapFiles(index, index - 1) }
                 } label: {
                     Image(systemName: "arrow.up")
                 }.disabled(index == 0).help("上移文稿，改变合并顺序")
                 Button {
-                    if index + 1 < model.files.count { model.files.swapAt(index, index + 1) }
+                    if index + 1 < model.files.count { model.swapFiles(index, index + 1) }
                 } label: {
                     Image(systemName: "arrow.down")
                 }.disabled(index + 1 >= model.files.count).help("下移文稿，改变合并顺序")
@@ -261,6 +342,7 @@ struct Workspace: View {
             }.buttonStyle(.borderless).padding(.horizontal, 16).frame(height: 54)
             Divider()
             if let file = model.current {
+                if model.searching { SearchPanel(model: model, file: file).id(file.url) }
                 Preview(model: model, source: file).background(Color(nsColor: .underPageBackgroundColor))
                 Divider()
                 HStack(spacing: 10) {
@@ -285,7 +367,12 @@ struct Workspace: View {
                         Image(systemName: "chevron.down")
                     }.disabled(model.number + 1 >= file.pages.count).help("下一页")
                     Spacer()
-                    if model.viewMode == .guides {
+                    if let spec = model.spec, let rule = model.rule, rule.validate(spec, model.number + 1) == nil {
+                        let m = rule.margins(spec, model.number + 1)
+                        Text(
+                            "\(decimal(spec.width+m.left+m.right,1)) × \(decimal(spec.height+m.top+m.bottom,1)) mm"
+                        ).monospacedDigit().foregroundStyle(.secondary)
+                    } else if model.viewMode == .guides {
                         HStack(spacing: 5) {
                             Circle().fill(.blue).frame(width: 8)
                             Text("扩展")

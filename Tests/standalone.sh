@@ -1,27 +1,35 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-zip="$PWD/dist/PDF Studio-1.2.0-arm64.zip"
+version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+zip="$PWD/dist/PDF Studio-$version-arm64.zip"
 work=$(mktemp -d /private/tmp/PDFStudio.XXXXXXXX)
-echo "Isolated copy: $work"
-/usr/bin/ditto -x -k "$zip" "$work"
+if [[ ${1:-} == --source ]]; then
+  contents="$PWD/build"
+  bins=("$contents/PDFStudio" "$contents/MacOS/PDFEngine" "$contents/MacOS/FontEngine")
+  cp Resources/山海手记.pdf "$work/source.pdf"
+else
+  echo "Isolated copy: $work"
+  /usr/bin/ditto -x -k "$zip" "$work"
+  contents="$work/PDF Studio.app/Contents"
+  /usr/bin/codesign --verify --deep --strict --verbose=2 "$work/PDF Studio.app"
+  bins=("$contents"/MacOS/*)
+  cp "$contents/Resources/山海手记.pdf" "$work/source.pdf"
+fi
 cd "$work"
-app="$work/PDF Studio.app"
-/usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
-for bin in "$app"/Contents/MacOS/* "$app"/Contents/Frameworks/*; do
+for bin in "${bins[@]}" "$contents"/Frameworks/*; do
   [[ $(lipo -archs "$bin") == arm64 ]]
   xcrun vtool -show-build "$bin" | awk '/minos/ {if ($2+0<=13) ok=1} END{exit !ok}'
   while read -r dep; do
     case "$dep" in
       /System/Library/*|/usr/lib/*) ;;
-      @rpath/*|@loader_path/*) test -f "$app/Contents/Frameworks/$(basename "$dep")" ;;
+      @rpath/*|@loader_path/*) test -f "$contents/Frameworks/$(basename "$dep")" ;;
       *) echo "Unbundled dependency $dep";exit 1;;
     esac
   done < <(otool -L "$bin" | awk 'NR>1 {print $1}')
 done
 echo "PASS: all executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved"
-cp "$app/Contents/Resources/山海手记.pdf" source.pdf
-engine="$app/Contents/MacOS/PDFEngine"
+engine="$contents/MacOS/PDFEngine"
 isolated_engine() {
   /usr/bin/env -i PATH='' HOME="$work" TMPDIR="$work" "$engine"
 }

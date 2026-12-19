@@ -1,0 +1,68 @@
+PDF Studio 1.3.0 (4) | 2026-12-19 | Apple Silicon arm64 | macOS 27.2.1 | Xcode 27.3
+bash Tests/test.sh | exit 0 | 50 PASS lines, including fixture creation
+Source build only. No 1.3.0 app bundle or release archive created.
+No archive signature, notarization, installation or second-machine checks performed.
+Minimum deployment target verified in Mach-O metadata. macOS 13 hardware testing remains open.
+The form guards intentionally reject transforms that would misalign interactive fields.
+The large image fixture reuses one embedded JPEG. This is not a scroll FPS benchmark.
+UI smoke test instantiates and renders native views. It does not exercise every button or drag gesture.
+Tests/complex.py deliberately passes a non-PDF input and triggers qpdf repair warnings.
+The two-image compression example is synthetic. Results vary with content.
+Original 1.2.0 release zip hash unchanged, verified against dist/SHA256SUMS.txt.
+
+PASS: four rotations, relative margins, mirroring, range parsing, invalid crop, mm formatting
+PASS: AES, password prompt, rotation, UserUnit, raw streams, text, image, annotation, split, merge
+WARNING: Tests/complex.py: can't find PDF header
+WARNING: Tests/complex.py: file is damaged
+WARNING: Tests/complex.py: can't find startxref
+WARNING: Tests/complex.py: Attempting to reconstruct cross-reference table
+PASS: lossless monochrome Flate, two-colour palette, text and annotation removal, sectional labels, owner validation, broken input
+PASS: 1000 mixed-size pages, rotations, shared content and output bounds
+PASS: CCITT Group 4, arithmetic JBIG2, JBIG2 auto, Flate, smallest candidate and 1-bit roundtrip
+PASS: compact object streams, rendered pixels, soft mask RGBA and palette
+PASS: inline images, original resolution and selectable pixel deduplication
+PASS: collection face and outline conversion Helvetica.ttc
+PASS: collection face and outline conversion Hiragino Sans GB.ttc
+PASS: recover GBK-EUC-H / Adobe-GB1 with missing ToUnicode
+PASS: mixed one and two byte GBK, TJ kerning preserved
+PASS: reverse embedded TrueType glyph indices when ToUnicode is missing
+PASS: refuse unavailable Chinese glyphs before writing
+PASS: full XML restores original stream bytes, qpdf JSON includes streams and trailer
+PASS: apply multiple changes to standalone array object
+PASS: full-bleed 1280px raster, AES preview, rotated documents
+PASS: chapter split, front matter, duplicate bookmarks and external targets
+PASS: replaced file and split subset
+PASS: separately supplied owner password
+PASS: PDFPatcher sample XML, GB2312, hierarchy
+PASS: branch reorder, parent deletion and XYZ bookmark XML roundtrip
+PASS: uniform A4 merged output, seven pages
+PASS: 2 degree scan detected with correction -2.05
+PASS: bookmarks, XPath, regex, TOC, split, merge, remap, metadata, link, rotation, coordinates, object edit, XML, cleanup, labels
+PASS: legacy page ranges, rotation, MediaBox and CropBox
+PASS: legacy XML styles, colour, dimensions, XYZ, FitR, safe actions, viewer flags, labels, links and PDF readback
+PASS: OCR XML positions and searchable PDF overlay on rotated page
+PASS: legacy TXT custom indentation, full-width digits, page offset, labels, metadata and roundtrip
+PASS: native PDFKit finds Chinese and mixed-width text after GBK and TrueType recovery
+PASS: extract/PNG/images to PDF/font
+PASS: OCR
+PASS: independent OCR text extraction and pixel equality at 108 dpi
+PASS: CID TrueType font embedded, Chinese and Latin text, nonblank render
+PASS: 1-bit indexed RGB palette and 8-bit soft mask extraction
+PASS: original DCT JPEG bytes preserved during extraction
+PDFium, 72 dpi, smoothing on, 5 differing channels, largest delta 1/255
+PASS: exact white expansion, crop, original pixels with path smoothing disabled, bounded edge antialiasing at 72 dpi
+PASS: workspace fixtures generated
+PASS: case-insensitive search counts, skip text while OCRing mixed pages
+PASS: grid range, multi-drag, undo, redo, duplicate, blank, delete, bookmarks, split RTL and automatic crop
+PASS: watermarks, header, footer, link deduplication and deskew link coordinates
+7139606 → 1026021 字节。优化 2 张图片，节省 85.6%。
+PASS: compression targets, smaller-only fallback
+PASS: interactive form safeguards, blank-only input, invalid split and no partial outputs
+PASS: 1000 shared-image pages, 112 thumbnail samples, selected spreads to 1003 pages
+PASS: chained operations, history, exact export, overwrite refusal and AES revision
+PASS: PDFium pixel-perfect reassembly, 4 rotations with UserUnit, crop and visible overlay placement, text extraction
+PASS: RGB Flate/JPEG compression, live text and mixed OCR layer, image watermark
+PASS: main minimum size, 19 native SwiftUI tool panels and review instantiated and rendered
+PASS: all executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved
+PASS expansion, crop, split and merge with empty PATH
+PASS: bundled isolated Python and FontTools under empty PATH

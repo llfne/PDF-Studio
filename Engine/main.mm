@@ -12,9 +12,42 @@ using namespace std;
 static string str(NSString *value) { return value ? value.UTF8String : ""; }
 static string num(double x) { return Obj::newReal(x, 9).unparse(); }
 #include "Tools.hpp"
+#include "Workspace.hpp"
 static NSDictionary *inspect(NSDictionary *input, NSDictionary *request) {
     QPDF doc;
     doc.processFile(str(input[@"path"]).c_str(), str(input[@"password"]).c_str());
+    if (request[@"validateStreams"]) {
+        for (auto object : doc.getAllObjects()) {
+            if (!object.isStream())
+                continue;
+            auto length = object.getDict().getKey("/Length");
+            if (!length.isInteger() || length.getIntValue() < 0 ||
+                uint64_t(length.getIntValue()) != object.getRawStreamData()->getSize())
+                throw runtime_error("批注流长度无效");
+        }
+    }
+    if (request[@"privacy"]) {
+        auto root = doc.getRoot();
+        auto names = root.getKey("/Names");
+        int annots = 0;
+        bool actions = root.hasKey("/OpenAction") || root.hasKey("/AA") || entry(names,"/JavaScript").isDictionary();
+        bool attached = root.hasKey("/AF") || !entry(names,"/EmbeddedFiles").isNull();
+        bool metadata = doc.getTrailer().hasKey("/Info") || root.hasKey("/Metadata");
+        for (auto page:doc.getAllPages()) {
+            auto list = page.getKey("/Annots");
+            actions |= page.hasKey("/AA");
+            attached |= page.hasKey("/AF");
+            metadata |= page.hasKey("/Metadata");
+            if (!list.isArray()) continue;
+            annots += list.getArrayNItems();
+            for (auto a:list.getArrayAsVector()) {
+                attached |= nameOf(entry(a,"/Subtype")) == "/FileAttachment";
+                actions |= !entry(a,"/A").isNull() || !entry(a,"/AA").isNull();
+            }
+        }
+        return @{@"message":[NSString stringWithFormat:@"元数据 %@  ·  附件 %@  ·  表单 %@  ·  动作入口 %@  ·  批注及链接 %d 个",
+            metadata ? @"有":@"未检出",attached ? @"有":@"未检出",root.hasKey("/AcroForm") ? @"有":@"未检出",actions ? @"有":@"未检出",annots]};
+    }
     if (request[@"dump"]) {
         exportStructure(doc, request[@"dump"], [request[@"json"] boolValue]);
         return @{@"message" : @"已导出结构和二进制流"};
@@ -170,9 +203,18 @@ static NSDictionary *run(NSDictionary *request) {
         config->decodeLevel("none")->compressStreams("n");
     if ([opt[@"compact"] boolValue])
         config->minVersion("1.5");
-    else if (opt[@"font"] || ([opt[@"bw"] boolValue] && ![opt[@"bwMode"] isEqual:@"flate"] &&
+    else if (opt[@"overlay"] || opt[@"font"] || ([opt[@"bw"] boolValue] && ![opt[@"bwMode"] isEqual:@"flate"] &&
                               ![opt[@"bwMode"] isEqual:@"g4"]))
         config->minVersion("1.4");
+    NSDictionary *security = opt[@"protect"];
+    if (security) {
+        string user = str(security[@"user"]), owner = str(security[@"owner"]);
+        if (inputs.count!=1 || user.empty() || owner.empty() || user==owner || user.size()>127 || owner.size()>127)
+            throw runtime_error("请使用两组不同的密码，每组最多 127 字节");
+        config->encrypt(256,user,owner)->print([security[@"print"] boolValue] ? "full":"none")
+          ->modify([security[@"modify"] boolValue] ? "all":"none")
+          ->extract([security[@"copy"] boolValue] ? "y":"n")->endEncrypt();
+    }
     if ([opt[@"unprotect"] boolValue]) {
         QPDF check;
         check.processFile(str(first[@"path"]).c_str(), str(first[@"password"]).c_str());
@@ -197,19 +239,30 @@ static NSDictionary *run(NSDictionary *request) {
     if (!pdf)
         throw runtime_error("读取文件失败");
     NSArray *boxes = request[@"boxes"];
+    insertBlanks(*pdf, opt[@"blanks"]);
     auto pages = pdf->getAllPages();
     if (pages.size() != boxes.count)
         throw runtime_error("页数与预览不符，请重新导入");
     for (size_t i = 0; i < pages.size(); i++)
         resizePage(*pdf, pages[i], boxes[i]);
+    if ([opt[@"splitSpreads"] boolValue])
+        for (size_t i = 0; i < pages.size(); i++)
+            trimAnnotations(*pdf, pages[i], boxes[i]);
+    if ([opt[@"duplicatePages"] boolValue] && pdf->getRoot().hasKey("/AcroForm"))
+        throw runtime_error("此文稿包含表单，复制页面可能导致字段联动。请先另存不含表单的副本。");
+    if (opt[@"photos"])
+        optimizePhotos(*pdf, opt[@"photos"]);
     if (opt)
         applyTools(*pdf, opt);
     if (opt[@"deskew"]) {
         NSArray *changes = opt[@"deskew"];
+        if (changes.count != pages.size())
+            throw runtime_error("纠偏页数与文稿不符");
         for (size_t i = 0; i < pages.size(); ++i) {
             NSArray *coord = changes[i];
             if (coord.count != 10)
                 continue;
+            alignAnnotations(pages[i], coord);
             string prefix = "q ";
             for (int j = 0; j < 10; ++j) {
                 if (j == 6)
@@ -222,17 +275,25 @@ static NSDictionary *run(NSDictionary *request) {
         }
     }
     if (opt[@"ocr"])
-        addOCR(*pdf, opt[@"ocr"]);
+        addLayer(*pdf, opt[@"ocr"], true, opt[@"ocrPages"]);
+    if (opt[@"overlay"])
+        addLayer(*pdf, opt[@"overlay"], false, opt[@"overlayPages"]);
     if (opt[@"font"])
         embedFont(*pdf, opt[@"font"]);
     job.writeQPDF(*pdf);
     QPDF verification;
     verification.processFile(str(request[@"output"]).c_str(),
-                             inputs.count == 1 ? str(first[@"password"]).c_str() : "");
+                             security ? str(security[@"user"]).c_str() : (inputs.count == 1 ? str(first[@"password"]).c_str() : ""));
     if (verification.getAllPages().size() != boxes.count ||
         (inputs.count == 1 &&
-         verification.isEncrypted() != (pdf->isEncrypted() && ![opt[@"unprotect"] boolValue])))
+         verification.isEncrypted() != (security != nil || (pdf->isEncrypted() && ![opt[@"unprotect"] boolValue]))))
         throw runtime_error("导出文件验证失败");
+    if (security) {
+        QPDF master;
+        master.processFile(str(request[@"output"]).c_str(),str(security[@"owner"]).c_str());
+        if (!master.ownerPasswordMatched() || !verification.userPasswordMatched())
+            throw runtime_error("密码校验失败");
+    }
     for (size_t i = 0; i < boxes.count; i++) {
         NSArray *wanted = boxes[i];
         if (!wanted.count)

@@ -2,6 +2,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Tool: String, CaseIterable {
+    case grid = "页面总览"
+    case scanPages = "裁白边与双页切分"
+    case stationery = "水印与页眉页脚"
+    case compress = "智能压缩"
+    case markup = "阅读与批注"
+    case scanLab = "扫描增强"
+    case flow = "批量工作流"
+    case privacy = "隐私与加密"
     case pages = "页面整理"
     case size = "统一尺寸"
     case bookmarks = "书签编辑"
@@ -19,6 +27,14 @@ enum Tool: String, CaseIterable {
     case objects = "结构探查"
     var hint: String {
         switch self {
+        case .markup: return "高亮、书写、签名或框选涂销"
+        case .scanLab: return "去黑边、转正、识别重复页、净化背景"
+        case .flow: return "按顺序处理多个文件"
+        case .privacy: return "检查常见隐私信息，设置密码与权限"
+        case .grid: return "选择、拖动、旋转、复制、删除或插入空白页"
+        case .scanPages: return "按内容自动裁边，或把一页分成左右两页"
+        case .stationery: return "在纸面添加文字、图片水印和页码"
+        case .compress: return "压缩图片或尝试指定文件大小"
         case .pages: return "提取、删除、重排、旋转页面，或纠正扫描倾斜"
         case .size: return "指定纸张宽高和对齐方式，保持原内容比例"
         case .bookmarks: return "编辑书签层级、位置与样式，查找替换或导入导出目录"
@@ -38,6 +54,14 @@ enum Tool: String, CaseIterable {
     }
     var icon: String {
         switch self {
+        case .markup: return "pencil.tip"
+        case .scanLab: return "doc.viewfinder"
+        case .flow: return "square.stack.3d.up"
+        case .privacy: return "lock.shield"
+        case .grid: return "square.grid.2x2"
+        case .scanPages: return "crop"
+        case .stationery: return "textformat"
+        case .compress: return "arrow.down.right.and.arrow.up.left"
         case .pages: return "rectangle.stack"
         case .size: return "rectangle.expand.vertical"
         case .bookmarks: return "bookmark"
@@ -60,7 +84,40 @@ struct Toolbox: View {
     let file: Source, initialPage: Int, all: [Source]
     let importCopy: (URL) -> Void
     @Environment(\.dismiss) var dismiss
-    @State var tool = Tool.pages
+    let applyRevision: (Source, String) -> Void
+    var design = Recipe()
+    @State var tool = Tool.grid
+    @State var strokes = [Stroke]()
+    @State var findings = [ScanFinding]()
+    @State var omitted = Set<Int>()
+    @State var contrast = 40.0
+    @State var audit = ""
+    @State var openKey = ""
+    @State var confirmKey = ""
+    @State var masterKey = ""
+    @State var confirmMaster = ""
+    @State var printing = true
+    @State var copying = false
+    @State var modifying = false
+    @State var flow =
+        (try? JSONDecoder().decode(Flow.self, from: UserDefaults.standard.data(forKey: "workflow15") ?? Data()))
+        ?? Flow()
+    @State var report = ""
+    @State var retryIDs = Set<UUID>()
+    @State var correctionPage = 1
+    @State var preview: ReviewItem?
+    @State var committing = false
+    @State var confirmClose = false
+    @State var stage = true
+    @State var skipText = true
+    @State var trimming = true
+    @State var scanRange = ""
+    @State var padding = "3"
+    @State var fraction = 50.0
+    @State var rightFirst = false
+    @State var stamp = Stationery()
+    @State var compression = Compression()
+    @State var grid = GridState()
     @State var running = false
     @State var operation: Task<Void, Never>?
     @State var status = ""
@@ -171,16 +228,18 @@ struct Toolbox: View {
                 Text(file.url.lastPathComponent).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
                 Spacer()
                 Text("\(file.pages.count) 页").foregroundStyle(.secondary)
-                Button("完成") { dismiss() }.keyboardShortcut(.cancelAction).disabled(running).help(
-                    "关闭工具箱，未导出的临时设置将丢弃")
+                Button("完成") { if strokes.isEmpty && grid.past.isEmpty { dismiss() } else { confirmClose = true } }
+                    .keyboardShortcut(.cancelAction).disabled(running).help(
+                        "关闭工具箱，未导出的临时设置将丢弃")
             }.padding(16)
             Divider()
             HStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(Tool.allCases, id: \.self) { entry in
-                            if [.properties, .pictures, .rename].contains(entry) {
-                                Divider().padding(.vertical, 6)
+                            if let title = groupName(entry) {
+                                Text(title).font(.caption.bold()).foregroundStyle(.secondary).padding(.top, 8)
+                                    .padding(.leading, 10)
                             }
                             Button {
                                 status = ""
@@ -201,7 +260,7 @@ struct Toolbox: View {
                                 .help(entry.hint)
                         }
                     }.padding(10)
-                }.frame(width: 172).background(.regularMaterial)
+                }.frame(width: 184).background(.regularMaterial)
                 Divider()
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
@@ -211,13 +270,38 @@ struct Toolbox: View {
                             Label("另存将影响签名", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                         }
                     }.padding([.horizontal, .top], 20)
-                    if tool == .bookmarks {
+                    if tool == .markup {
+                        MarkupCanvas(
+                            file: file, strokes: $strokes,
+                            submit: { items, flat in
+                                process("正在生成副本…", review: true) { target in
+                                    if items.first?.pen == .redact {
+                                        let masks = Dictionary(grouping: items, by: { $0.page }).mapValues {
+                                            $0.map(\.rect)
+                                        }
+                                        try file.imageOnly(to: target, masks: masks, progress: progress)
+                                        return "已重建整份图像副本，请核对所有涂销区域。"
+                                    }
+                                    try file.annotate(items, flatten: flat, target: target)
+                                    return "新增 \(items.count) 处标记，请核对批注和链接。"
+                                }
+                            }, page: initialPage - 1)
+                    } else if tool == .grid {
+                        PageGrid(file: file, state: $grid) { items in
+                            process("页面整理", review: true) { target in
+                                let warning = try file.arrange(items, target: target)
+                                return "共 \(items.count) 页。请检查书签、链接及表单。" + (warning ? "文稿含修复警告。" : "")
+                            }
+                        }
+                    } else if tool == .bookmarks {
                         bookmarkEditor
                     } else if tool == .objects {
                         objectEditor
                     } else {
                         Form {
                             switch tool {
+                            case .scanLab, .privacy, .flow: labTools
+                            case .compress, .scanPages, .stationery: processingTools
                             case .pages, .size: pageTools
                             case .generate: generatorTools
                             case .properties, .links, .labels, .clean: documentTools
@@ -232,7 +316,15 @@ struct Toolbox: View {
             Divider()
             HStack(spacing: 12) {
                 if running { ProgressView().controlSize(.small) }
-                Text(status.isEmpty ? "基于原件单独处理，另存副本。主窗口的边距设置不会叠加。" : status)
+                if ![
+                    .markup, .flow, .privacy, .scanLab, .grid, .compress, .stationery, .scanPages, .pictures,
+                    .extract, .render, .rename,
+                ].contains(
+                    tool)
+                {
+                    Toggle("先预览 PDF", isOn: $stage).disabled(running).help("预览后可应用到工作副本，关闭此选项则直接另存")
+                }
+                Text(status.isEmpty ? "基于当前文稿处理。主窗口未应用的边距会在最终导出时叠加。" : status)
                     .foregroundStyle(.secondary).lineLimit(3).textSelection(.enabled).help(status)
                 Spacer()
                 if let result, !running {
@@ -252,8 +344,36 @@ struct Toolbox: View {
                 }
             }.padding(.horizontal, 17).frame(minHeight: 48)
         }.frame(width: 940, height: 634)
-            .interactiveDismissDisabled(running)
+            .sheet(item: $preview, onDismiss: { if committing { dismiss() } }) { item in
+                let next = item.source
+                RevisionReview(
+                    original: file, next: next, message: item.message, initialPage: initialPage,
+                    apply: {
+                        applyRevision(next, tool.rawValue)
+                        committing = true
+                        preview = nil
+                    },
+                    save: {
+                        guard let dest = saveURL(tool.rawValue) else { return }
+                        preview = nil
+                        run("正在另存副本…") {
+                            _ = try Job(files: [next], name: next.name).write(to: dest, rule: Recipe().compile())
+                            return "已另存副本。"
+                        } finished: { _ in
+                            result = dest
+                        }
+                    })
+            }
+            .interactiveDismissDisabled(running || !strokes.isEmpty || !grid.past.isEmpty)
+            .alert("关闭工具箱？", isPresented: $confirmClose) {
+                Button("继续编辑", role: .cancel) {}
+                Button("放弃临时编辑", role: .destructive) { dismiss() }
+            } message: {
+                Text("页面总览或批注中的临时编辑将丢失。已另存的文件不受影响。")
+            }
             .onAppear {
+                guard grid.tiles.isEmpty else { return }
+                grid = GridState(file.pages.count, initialPage - 1)
                 marks = file.details.marks
                 metadata = file.details.meta
                 exchange = legacyDetails(file.details)
@@ -284,7 +404,10 @@ struct Toolbox: View {
             }
         }
     }
-    func progress(_ page: Int) { DispatchQueue.main.async { if running { status = "正在处理第 \(page) 页…" } } }
+    func progress(_ page: Int) {
+        if file.pages.count > 200 && page % 10 != 1 { return }
+        DispatchQueue.main.async { if running { status = "正在处理第 \(page) 页…" } }
+    }
     func attempt(_ body: () throws -> Void) {
         do { try body() } catch {
             result = nil
@@ -321,10 +444,9 @@ struct Toolbox: View {
         }
     }
     func copyPDF(_ options: [String: Any], order: [Int]? = nil, boxes: [[Double]]? = nil) {
-        guard let target = saveURL(tool.rawValue) else { return }
         let key = options["unprotect"] as? Bool == true && !file.details.owner ? ownerKey : nil
         ownerKey = ""
-        run("正在写入并校验 PDF…") {
+        process("正在写入并校验 PDF…", review: stage && options["unprotect"] as? Bool != true) { target in
             var stats = ""
             let warning = try file.changedCopy(
                 order: order, boxes: boxes, options: options, target: target, ownerKey: key
@@ -339,9 +461,7 @@ struct Toolbox: View {
                         " 文件大小 \(ByteCountFormatter.string(fromByteCount:before,countStyle:.file)) → \(ByteCountFormatter.string(fromByteCount:after,countStyle:.file))。"
                 }
             }
-            return (warning ? "已导出，请核对原件异常警告。" : "已保存。") + stats
-        } finished: { _ in
-            result = target
+            return (warning ? "请核对原件异常警告。" : "已生成副本。") + stats
         }
     }
     func number(_ value: String) throws -> Double {
@@ -365,7 +485,7 @@ struct Toolbox: View {
     }
     @ViewBuilder var pageTools: some View {
         if tool == .pages {
-            Section("按原文件页码操作") {
+            Section("按当前页码操作") {
                 Picker("操作", selection: $action) {
                     Text("提取与重排").tag(0)
                     Text("删除指定页").tag(1)
@@ -378,7 +498,7 @@ struct Toolbox: View {
                     Text("支持倒序页段。提取时按输入顺序输出，旋转时留空表示全部页面。").foregroundStyle(.secondary)
                 }
                 if action == 4 {
-                    Text("根据横排文字估算轻微倾斜并把整页旋转至纸张内。适合扫描件，原有链接和批注坐标不会同步旋转。").foregroundStyle(.secondary)
+                    Text("根据横排文字估算轻微倾斜并把整页旋转至纸张内。适合扫描件，同步普通链接及批注坐标，复杂外观或表单会停止处理。").foregroundStyle(.secondary)
                 }
                 if action == 2 {
                     Picker("顺时针", selection: $rotate) { ForEach([90, 180, 270], id: \.self) { Text("\($0)°") } }
@@ -386,15 +506,12 @@ struct Toolbox: View {
                 primary {
                     if action == 4 {
                         let pages = Set(try indices(pageList))
-                        guard let target = saveURL("扫描纠偏") else { return }
-                        run("正在分析扫描页…") {
+                        process("正在分析扫描页…", review: stage) { target in
                             let matrices = try deskewOptions(file, selection: pages, progress: progress)
                             let changed = matrices.filter { !$0.isEmpty }.count
                             guard changed > 0 else { throw Problem("未检测到可靠倾斜，没有生成文件。") }
                             _ = try file.changedCopy(options: ["deskew": matrices], target: target)
                             return "已纠正 \(changed) 页，请核对结果。"
-                        } finished: { _ in
-                            result = target
                         }
                     } else if action == 2 {
                         let selection = Set(try indices(pageList))

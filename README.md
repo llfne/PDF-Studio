@@ -1,59 +1,66 @@
 <div align="center">
-  <img src="docs/icon.png" width="104" alt="">
+  <img src="docs/icon.png" width="96" alt="">
   <h1>PDF Studio</h1>
-  <p><strong>给讲义留一栏笔记，给扫描件裁掉黑边。</strong></p>
-  <p>macOS 13+　·　Apple Silicon　·　全程本机处理</p>
+  <p><strong>给讲义加一栏笔记纸，把扫描书整理成能搜索的 PDF。</strong></p>
+  <p>Apple Silicon　·　macOS 13+　·　本机处理　·　无需账户</p>
   <p>
-    <a href="https://github.com/llfne/PDF-Studio/releases/download/v1.2.0/PDF-Studio-1.2.0-arm64.zip"><strong>↓ 下载 Mac 版 · 20.05 MiB</strong></a>　　<a href="https://llfne.github.io/PDF-Studio/">交互演示</a>　　<a href="GUIDE.md">使用指南</a>　　<a href="https://github.com/llfne/PDF-Studio/releases/tag/v1.2.0">版本说明</a>
+    <a href="https://github.com/llfne/PDF-Studio/releases/download/v1.5.0/PDF-Studio-1.5.0-arm64.zip"><strong>↓ 下载 1.5.0 测试版</strong></a>　　<a href="https://llfne.github.io/PDF-Studio/">在线试纸</a>　　<a href="GUIDE.md">使用指南</a>　　<a href="https://github.com/llfne/PDF-Studio/releases/tag/v1.5.0">发布说明</a>
   </p>
 </div>
 
-![在 PDF Studio 中给《山海手记》右侧加宽 70 mm。蓝色区域为新增的笔记栏，成品尺寸为 280 × 297 mm。](docs/workspace.png)
+![PDF Studio 页面设计，示例讲义右侧增加 80 mm 棉纸方格栏](docs/workspace.png)
 
-<div align="center">
-  <a href="docs/original.pdf">查看原稿 · 210 × 297 mm</a>　→　<a href="docs/stillwater-70mm.pdf">查看成品 · 280 × 297 mm</a>
-</div>
+## 把一页讲义变成笔记本
 
-## 一页讲义，两种留白
+1. **导入**　把 PDF 或图片拖进窗口，或按 ⌘O。也可以直接打开内置的《山海手记》。
+2. **选纸**　在「扩边」里点方向，拖动滑块调整宽度。试试棉纸配 6 mm 方格，或者牛皮纸配点阵。可单独改底色、线色和浓度。
+3. **导出**　切到「成品」核对效果，按 ⌘E 保存副本。扩边只在新增区域画纸样，原稿中的文字和矢量图继续保留。
 
-右侧填入 `70`，每页都会多出一栏 70 mm 的空白。碰到横竖混排的课件，切换到「相对 · 倍数」，填入 `0.5`，每页就会按自己的宽度多出一半空间。
+[打开原稿 · 210 × 297 mm](docs/original.pdf)　→　[下载方格纸样本 · 290 × 297 mm](docs/notebook.pdf)
 
-1. **导入**　按 ⌘O 选择 PDF 或图片，也可以拖入多份文稿。
-2. **修改**　四边可独立设置。正数扩展，负数裁切。预览里蓝色是新增区域，红色是裁去区域。常用组合可以存为预设。
-3. **导出**　按 ⌘E 另存副本。预览辅助线不会出现在文件里，原有文字仍可搜索，矢量图保持清晰。
+## 一个窗口，接着做下一步
 
-## 用 ⌘⇧T 打开文稿工具箱
+按 ⇧⌘T 打开工具箱。每一步先看对比预览，选择「应用到工作副本」继续加工，最后再导出。侧栏可撤销及重做。⌘F 搜索当前文稿。
 
-| 想做的事 | 可以这样操作 |
+| 想完成的事 | 工作方式 |
 | --- | --- |
-| 整理一学期的课件 | 批量统一页面大小，按顺序合并，添加上级书签，或按章节拆分。 |
-| 把扫描书变成可搜索的 PDF | 先纠偏，再用本机 OCR 添加文字层。黑白扫描图可比较 JBIG2、CCITT G4 和 Flate 无损压缩结果。 |
-| 提取文章里的插图 | 导出透明 PNG，过滤小图并去重，或保留独立 JPEG、JPEG 2000 的原始编码。 |
-| 修复换电脑后缺字的文档 | 选择有授权的 TTF、OTF、TTC 或 OTC，嵌入字形子集。部分缺少映射的中文可恢复。 |
-| 延续 PDFPatcher 的工作 | 导入信息 XML、简易书签 TXT 或 OCR XML，编辑多级目录、页码、链接和阅读设置。 |
+| 整理讲义 | 拖动页卡排序，复制、旋转或插入空白页。按文件合并，或按章节拆分。 |
+| 处理扫描书 | 双页切分、自动转正、纠偏、裁边。检查空白页和重复页，再用本机 OCR 添加可校对的文字层。 |
+| 阅读和批注 | 连续或双页阅读。用高亮、文字、画笔和手写签名标记内容，可保留批注或扁平化。 |
+| 批量交付 | 保存处理步骤，在多份文稿上依次执行。另有水印、页眉页脚、页码和目标大小压缩。 |
+| 保护副本 | 检查常见隐私入口，设置打开和权限密码。需要涂销时先核对选区，再导出图像副本。 |
+| 深入编辑 | 书签、链接、图片提取、字体嵌入、PDF 结构探查，以及 PDFPatcher 信息、目录与 OCR 数据交换。 |
 
-## 安装与兼容性
+<details>
+<summary>查看页面整理、批注和批量工作流界面</summary>
 
-仅适用于 Apple 芯片 Mac。解压后把整个 **PDF Studio.app** 放进「应用程序」。运行所需的 Python 和字体处理组件已打包，无需安装 Homebrew、Xcode 或命令行工具。
+![页面整理](docs/pages.png)
+![阅读与批注](docs/markup.png)
+![批量工作流](docs/workflows.png)
+
+</details>
+
+## 安装与限制
+
+下载 ZIP 并解压，将整个 **PDF Studio.app** 移到「应用程序」。运行时无需安装 Xcode、Python 或 Homebrew。当前只提供 Apple 芯片版本。
 
 > [!IMPORTANT]
-> v1.2.0 是本地签名的测试版，尚未经过 Apple 公证。macOS 可能阻止首次打开。最低部署目标为 macOS 13，尚未在该系统实机上完成验证。
+> 本版为本地签名的测试版，未经过 Apple 公证，macOS 可能阻止首次打开。最低部署目标为 macOS 13，尚未在 macOS 13 实机验证。
 
-扩边与裁切直接修改 PDF 的 MediaBox、CropBox 和必要的裁剪指令。原有内容流保留，页面不会转成一张图片。**裁切不能用来抹除隐私信息。** 修改带签名的文档可能使原签名失效。更多限制见[兼容性与发布审查](RELEASE_REVIEW.md)。
+裁切、切分和普通黑色批注不能抹除隐私。**涂销会把整份 PDF 重建为图像**，原有文字层、链接、表单及批注不会保留。请另存并逐页检查。手写签名是图形，修改已签名文件可能使数字签名失效。
 
-## 从源码构建
+## 从源码验证与构建
 
-在装有完整 Xcode 的 Apple 芯片 Mac 上运行以下命令。常规构建不需要联网下载依赖。
+在装有完整 Xcode 的 Apple 芯片 Mac 上，先按[构建与测试说明](GUIDE.md#构建和测试)准备 Python 测试依赖，然后运行以下命令。
 
 ```sh
 git clone https://github.com/llfne/PDF-Studio.git
 cd PDF-Studio
-bash build.sh
-bash Tests/standalone.sh
+bash Tests/test.sh
 ```
 
-构建产物位于 `dist/`。完整测试所需依赖及验证方式见[构建和测试](GUIDE.md#构建和测试)。
+回归通过后，使用 `bash build.sh --package-only` 封装已测的本地构建，再运行 `bash Tests/standalone.sh` 验证生成的 ZIP。构建依赖随仓库提供。
 
-[测试记录](Tests/last-run.txt)　·　[第三方组件](Vendor/README.md)　·　[许可文件](Resources/Licenses)　·　[反馈问题](https://github.com/llfne/PDF-Studio/issues)
+[1.5.0 验证记录](Tests/source-1.5.0.txt)　·　[兼容性与发布审查](RELEASE_REVIEW.md)　·　[第三方组件](Vendor/README.md)　·　[许可文件](Resources/Licenses)　·　[反馈问题](https://github.com/llfne/PDF-Studio/issues)
 
 This software is based in part on the work of the Independent JPEG Group.

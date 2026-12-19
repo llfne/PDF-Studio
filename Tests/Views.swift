@@ -1,0 +1,55 @@
+import AppKit
+import SwiftUI
+
+// Render our own view hierarchy in process. No .app or release resources required.
+@main struct ViewTests {
+    @MainActor static func main() throws {
+        _ = NSApplication.shared
+        let src = URL(fileURLWithPath: "Resources/山海手记.pdf")
+        let r = try Engine.read(src, "")
+        let file = Source(
+            url: src, password: "", pages: r.pages!, encrypted: false, signed: false, warning: false,
+            stamp: try FileStamp(src), details: r.details!)
+        let model = Studio()
+        model.files = [file]
+        model.select(file)
+        @MainActor func render<V: View>(_ name: String, _ view: V, _ width: Int, _ height: Int) throws {
+            let frame = NSRect(x: 0, y: 0, width: width, height: height)
+            let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            let host = NSHostingView(
+                rootView: view.frame(width: Double(width), height: Double(height)).background(
+                    Color(nsColor: .windowBackgroundColor)))
+            window.contentView = host
+            host.frame = frame
+            host.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(name == "review" ? 1.0 : 0.35))
+            host.layoutSubtreeIfNeeded()
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw Problem("视图初始化失败") }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            let data = rep.representation(using: .png, properties: [:])!
+            precondition(data.count > 5000)
+            try data.write(to: URL(fileURLWithPath: "build/view-" + name + ".png"))
+            window.close()
+        }
+        try render("main", Content(model: model), 996, 640)
+        model.recipe = Recipe(edges:["0","0","80","0"],note:NotePaper(pattern:.squares,stock:.cotton,gap:6,base:Stock.cotton.tint))
+        model.viewMode = .final
+        try render("paper",Content(model:model),1240,816)
+        model.recipe.note = NotePaper(pattern:.dots,stock:.kraft,gap:6,base:Stock.kraft.tint,ink:0x76552f,strength:80)
+        try render("kraft",Content(model:model),1240,816)
+        for tool in Tool.allCases {
+            let panel = Toolbox(
+                file: file, initialPage: 1, all: [file], importCopy: { _ in }, applyRevision: { _, _ in },
+                tool: tool)
+            try render(tool.rawValue, panel, 940, 634)
+        }
+        try render(
+            "review",
+            RevisionReview(original: file, next: file, message: "已生成工作副本", initialPage: 1, apply: {}, save: {}),
+            900, 600)
+        print(
+            "PASS: main minimum size, \(Tool.allCases.count) native SwiftUI tool panels and review instantiated and rendered"
+        )
+    }
+}

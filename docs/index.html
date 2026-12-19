@@ -2,61 +2,129 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF Studio · 为你的 PDF 留出书写空间</title>
-<meta name="description" content="在 Apple 芯片 Mac 上按毫米或倍数为 PDF 扩边、裁切，保留原始文字和矢量图。批量整理、提取图片、识别扫描件，全程本机处理。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF Studio 1.5 · 给讲义加一栏笔记纸</title>
+<meta name="description" content="Apple 芯片 Mac 上的离线 PDF 工作站。试试点阵、方格、横线与六种纸张质感，再整理页面、识别扫描件、做批注或批量导出。">
+<meta property="og:image" content="https://llfne.github.io/PDF-Studio/workspace.png">
 <link rel="icon" href="icon.png">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#152f47;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:.3em}main,nav,footer{width:min(1140px,90%);margin:auto}nav,footer,.logo,.links,.buttons,.setting,.tags{display:flex;align-items:center;gap:24px}nav,footer,.setting{justify-content:space-between}nav{height:90px;border-bottom:1px solid #19395220}.logo{gap:9px;font-size:22px;font-weight:700;letter-spacing:-.7px}.logo img{width:46px}.links,footer,.note{font-size:14px}.github{font-weight:600}h1,h2,h3,p{margin:0}h1{font-size:clamp(42px,5vw,70px);line-height:1.22;letter-spacing:-.05em;font-weight:700;margin:20px 0 22px}h1 span{color:#166398}p{color:#506677}.intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;padding:62px 0 78px}.lead{max-width:435px;font-size:18px}.buttons{gap:18px;margin:32px 0 15px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;gap:12px;color:white;background:#134e7b;padding:13px 22px;font-weight:600;border-radius:100px}.btn:hover{background:#13659f;text-decoration:none}.note{font-size:13px;color:#5d7080}.kicker,.setting output,.measure,footer small{font:600 12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.09em}.kicker{display:flex;align-items:center;gap:12px;color:#166398}.kicker:before{content:"";width:26px;height:2px;background:#f6824c}
-.demo{background:#e3edf1;background-image:radial-gradient(#bbd1dc .8px,transparent .85px);background-size:16px 16px;border-radius:24px;padding:36px 30px 24px}.stage{display:flex;justify-content:center;align-items:center;margin:0 auto;position:relative;width:min(100%,390px);aspect-ratio:330 / 297}.paper{width:84.8485%;height:100%;position:relative;overflow:hidden;box-shadow:0 12px 22px #122d4726,0 1px 3px #0b2e4a1c;background:white;flex:none}.paper img{position:absolute;top:0;left:0;height:100%;width:auto}.paper:after{content:"";position:absolute;height:100%;top:0;left:var(--edge,75%);border-left:1px dashed #6293b8}.measure{position:absolute;bottom:12%;right:0;text-align:center;width:calc(100% - var(--edge,75%));color:#24729d;letter-spacing:0;white-space:nowrap}.measure:before{content:"";display:block;margin:0 9% 6px;height:7px;background:linear-gradient(#5592ac,#5592ac) center/100% 1px no-repeat;border-inline:1px solid #5592ac}.panel{max-width:390px;margin:28px auto 0;padding:13px 18px 10px;background:#ffffffef;border-radius:15px;box-shadow:0 3px 10px #274d5c0e}.setting{font-size:14px;font-weight:600}.setting output{color:#176797;font-size:14px;letter-spacing:0}input{margin:8px 0 0;width:100%;accent-color:#15679c;cursor:ew-resize}.show{border-top:1px solid #19395220;padding:62px 0}h2{font-size:clamp(28px,3.3vw,42px);line-height:1.4;letter-spacing:-.03em;margin:12px 0}.show>p{max-width:680px}.screen{display:block;width:100%;border-radius:16px;margin:32px auto 14px;box-shadow:0 14px 48px #122d471a;border:1px solid #19395220}.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;padding:10px 0 68px}.tools article{border-top:1px solid #9eb3b9;padding-top:18px}h3{font-size:21px;margin-bottom:6px}footer{border-top:1px solid #19395220;padding:24px 0 45px;flex-wrap:wrap}.show a,.secondary{color:#145f91;font-weight:600}
-@media(max-width:820px){.intro,.tools{grid-template-columns:1fr;gap:32px}.intro{padding:44px 0}.demo{padding:26px 20px 18px}.links{gap:16px}.lead{font-size:16px}.logo{font-size:18px}.logo img{width:38px}.show{padding:40px 0}.screen{border-radius:7px}.tags{display:none}.buttons{margin-top:22px}.btn{padding:12px 17px}nav{height:72px}.tools{gap:22px}footer{gap:12px}.measure{font-size:10px}.setting{gap:5px;font-size:13px}}
+*{box-sizing:border-box}
+:root{--navy:#18354c;--teal:#0c746b;--line:#d8deda;--muted:#516670;--cream:#faf9f4}
+body{margin:0;color:var(--navy);background:var(--cream);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+a{color:inherit;text-decoration:none}a:hover{color:var(--teal);text-decoration:underline;text-underline-offset:5px}
+nav,main,footer{width:min(1160px,90%);margin:auto}
+nav,footer,.brand,.links,.actions,.row,.tools,.tabs{display:flex;align-items:center;gap:22px}
+nav,footer,.row,.tools{justify-content:space-between}
+nav{min-height:82px;border-bottom:1px solid var(--line);font-size:14px}
+.brand{gap:9px;font-size:21px;font-weight:720;letter-spacing:-.7px}
+.brand img{width:43px}
+.hero{display:grid;grid-template-columns:0.92fr 1.08fr;gap:5%;align-items:center;padding:44px 0 56px}
+.eyebrow{font:600 12px/1.6 ui-monospace,Menlo,monospace;color:var(--teal);letter-spacing:1.9px}
+.eyebrow:before{content:"";display:inline-block;background:#ed9361;width:8px;height:8px;border-radius:50%;margin-right:10px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,5vw,74px);letter-spacing:-.05em;line-height:1.21;margin:22px 0}
+em{font-style:normal;color:var(--teal)}.intro p{font-size:18px;max-width:25em;line-height:1.95}
+p{color:var(--muted)}.actions{margin:32px 0 16px;flex-wrap:wrap;font-size:15px;font-weight:600}
+.primary{background:var(--teal);color:white;padding:13px 24px;border-radius:12px;box-shadow:0 5px 16px #17443a15}
+.primary:hover{background:#085d57;color:white;text-decoration:none}
+small{color:var(--muted);font-size:13px;display:block}
+.demo{min-width:0;padding:20px 24px 22px;border-radius:24px;background:#e5ece6;border:1px solid #dce4dc}
+.row{font-size:12px;font-weight:600;letter-spacing:.05em}
+#size{font:12px ui-monospace,Menlo,monospace}
+.stage{display:flex;align-items:center;justify-content:center;padding:18px 0 20px}
+#paper{display:flex;width:100%;box-shadow:0 16px 25px -12px #1c3d4260,0 2px 4px #1c3d4220;background:#fff9e9;overflow:hidden}
+#paper img{display:block;width:72.414%;height:auto;flex:none}
+#pad{flex:1;min-width:0;position:relative;border-left:1px solid #18354c16}
+#grain{position:absolute;inset:0;width:100%;height:100%;opacity:.13;mix-blend-mode:multiply}
+.controls{background:#fffffff2;border-radius:15px;padding:14px 16px;display:grid;gap:12px;font-size:13px}
+.tools{gap:10px;flex-wrap:wrap}
+.tabs{gap:4px;flex-wrap:wrap}button,select,input{accent-color:var(--teal);cursor:pointer;color:inherit;font:inherit}
+button{border:none;background:transparent;padding:4px 9px;border-radius:7px}
+button:hover{background:#ecf3ef}button[aria-pressed=true]{color:white;background:var(--teal)}
+select{border:1px solid var(--line);border-radius:7px;background:white;padding:5px}
+label{display:flex;align-items:center;gap:8px}input[type=range]{flex:1;min-width:40px;width:80px;height:15px}output{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=color]{width:34px;height:25px;background:none;padding:0;border:0}
+.section{padding:72px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(28px,4vw,46px);line-height:1.28;letter-spacing:-.045em;margin:12px 0 20px}
+.frame{margin-top:36px;padding:4%;border-radius:22px;background:linear-gradient(125deg,#174660,#347673 65%,#a4c2ae)}
+.frame img{width:100%;display:block;border-radius:11px;box-shadow:0 16px 48px #09243750}
+.work{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;margin-top:42px}
+article{border-top:2px solid #a2bbb3;padding-top:22px}
+article b{font:italic 28px Georgia,serif;color:var(--teal)}
+h3{font-size:22px;margin:12px 0 8px}
+details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;font-weight:600}details p{padding:10px 0}
+footer{padding:28px 0 44px;flex-wrap:wrap;font-size:14px}
+@media(max-width:920px){.hero{grid-template-columns:1fr;gap:36px;padding:44px 0}.intro,.demo{width:min(100%,590px);margin:auto}.section{padding:48px 0}.work{grid-template-columns:1fr;gap:30px}.frame{padding:2%}h1{font-size:clamp(40px,8vw,64px)}}
+@media(max-width:560px){.links{gap:14px}.links a:first-child{display:none}.brand{font-size:17px;gap:5px}.brand img{width:32px}nav{min-height:66px;gap:8px;font-size:13px}.intro p{font-size:16px}.actions{gap:14px}.primary{padding:12px 17px}.demo{padding:15px 12px}.controls{padding:12px 10px}.tabs{gap:1px}button{padding:5px 7px}.row{gap:6px}footer{gap:10px}.stage{padding:18px 0 22px}}
 </style>
 </head>
 <body>
-<nav aria-label="站点导航">
-<a class="logo" href="./"><img alt="" src="icon.png">PDF Studio</a>
-<div class="links"><a class="tags" href="#preview">界面预览</a><a href="https://github.com/llfne/PDF-Studio/blob/main/GUIDE.md">指南</a><a class="github" href="https://github.com/llfne/PDF-Studio">GitHub ↗</a></div>
-</nav>
+<nav><a class="brand" href="./"><img src="icon.png" alt="">PDF Studio</a><div class="links"><a href="#features">工作区</a><a href="https://github.com/llfne/PDF-Studio/blob/main/GUIDE.md">使用指南</a><a href="https://github.com/llfne/PDF-Studio">GitHub ↗</a></div></nav>
 <main>
-<section class="intro">
-<div>
-<div class="kicker">MACOS 13+　/　APPLE SILICON</div>
-<h1>给每一页，<br><span>留出书写空间。</span></h1>
-<p class="lead">给讲义加一栏笔记，或裁掉扫描件的黑边。按毫米或原页比例调整，文字仍可搜索，矢量图依然清晰。</p>
-<div class="buttons"><a class="btn" href="https://github.com/llfne/PDF-Studio/releases/download/v1.2.0/PDF-Studio-1.2.0-arm64.zip"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3"/></svg>下载 Mac 版</a><a class="secondary" href="stillwater-70mm.pdf">打开示例 PDF ↗</a></div>
-<p class="note">v1.2.0 · ZIP 20.05 MiB · 仅支持 Apple 芯片</p>
-<p class="note">此测试版采用本地签名，尚未经过 Apple 公证。<a href="https://github.com/llfne/PDF-Studio/releases/tag/v1.2.0">版本说明 ↗</a></p>
+<section class="hero">
+<div class="intro"><div class="eyebrow">PDF STUDIO / 1.5.0</div>
+<h1>给每一页讲义<br>留一栏<em>笔记纸。</em></h1>
+<p>选好方向，拖出宽度，再挑一种喜欢的纸。原文仍可搜索，插图依然清晰。整理、批注和批量导出都在 Mac 上完成。</p>
+<div class="actions"><a class="primary" href="https://github.com/llfne/PDF-Studio/releases/download/v1.5.0/PDF-Studio-1.5.0-arm64.zip">↓ 下载 Mac 版</a><a href="notebook.pdf">查看方格纸样本 ↗</a></div>
+<small>Apple 芯片 · macOS 13+ · 本地签名测试版</small>
+<small>尚未经过 Apple 公证，首次打开可能受阻。<a href="#install">查看安装说明</a></small>
 </div>
 <div class="demo">
-<div class="stage"><div class="paper" id="paper"><img src="stillwater.png" alt="山海手记第一页，右边留出可调节的空白区域"><span class="measure" id="label">70 mm</span></div></div>
-<div class="panel"><div class="setting"><label for="margin">拖动调整右侧留白</label><output id="size" for="margin">280 × 297 mm</output></div><input type="range" id="margin" min="0" max="120" value="70" step="1" aria-valuetext="70 毫米"></div>
+<div class="row"><span>试一试 · 纸张设计</span><output id="size">290 × 297 mm</output></div>
+<div class="stage"><div id="paper"><img src="stillwater.png" alt="山海手记第一张，湖面上方一轮橙色落日"><div id="pad"><canvas id="grain" aria-hidden="true"></canvas></div></div></div>
+<div class="controls">
+<div class="tools"><div class="tabs" aria-label="纸样"><button>空白</button><button>点阵</button><button aria-pressed="true">方格</button><button>横线</button><button>十字</button></div>
+<select id="stock" aria-label="纸张质感"><option>素纸</option><option selected>棉纸</option><option>牛皮纸</option><option>皮纹纸</option><option>亚麻</option><option>霜蓝</option></select></div>
+<label>右侧留白<input id="margin" type="range" min="0" max="120" value="80"><output id="width">80 mm</output></label>
+<label>纸样间距<input id="gap" type="range" min="2" max="18" step=".5" value="6"><output id="pitch">6 mm</output></label>
+<div class="tools"><label>底色<input type="color" id="base" value="#fff9e9"></label><label>线色<input type="color" id="ink" value="#587786"></label><button id="reset">恢复默认</button></div>
+</div>
 </div>
 </section>
-<section class="show" id="preview">
-<div class="kicker">THE WORKSPACE</div><h2>先看清边界，再导出。</h2>
-<p>蓝色表示扩展，红色表示裁切。随时切换原稿与成品，标记只在预览时显示。试着对照一下<a href="original.pdf">原稿</a>和<a href="stillwater-70mm.pdf">右侧加宽 70 mm 的成品</a>。</p>
-<img src="workspace.png" class="screen" alt="PDF Studio 在 macOS 上的编辑界面，右侧边距设为 70 毫米" loading="lazy">
+<section class="section" id="features"><div class="eyebrow">01 / WORKSPACE</div><h2>打开文稿，直接看成品。</h2>
+<p>常用工具在左侧，纸张设置在右侧。切换「原稿」和「成品」检查边缘，满意后再导出。<a href="original.pdf">查看原稿 ↗</a></p>
+<div class="frame"><img src="workspace.png" alt="PDF Studio 编辑器，右侧扩展 80 毫米的棉纸方格栏" loading="lazy"></div>
 </section>
-<section class="tools" aria-label="更多功能">
-<article><h3>整理整套讲义</h3><p>拖入多份文件，统一尺寸、镜像装订边，按书签分章或按指定页码拆分。</p></article>
-<article><h3>读懂扫描件</h3><p>用本机 OCR 添加可搜索文字层，提取内嵌图片，给黑白扫描图做无损压缩。</p></article>
-<article><h3>带走文档细节</h3><p>嵌入字体子集，编辑多级书签，导入兼容的 PDFPatcher 信息和识别结果。</p></article>
-</section>
-</main>
-<footer><small>PDF STUDIO　/　LLFNE</small><div class="links"><a href="https://github.com/llfne/PDF-Studio/blob/main/RELEASE_REVIEW.md">兼容范围</a><a href="https://github.com/llfne/PDF-Studio/issues">反馈问题 ↗</a></div></footer>
+<section class="section"><div class="eyebrow">02 / LOCAL TOOLS</div><h2>从扫描书到课堂笔记。</h2>
+<div class="work">
+<article><b>01</b><h3>整理扫描书</h3><p>切开跨页，检测黑边与歪斜。空白页和重复页先列出来，由你决定去留。用本机 OCR 识别，再逐行校对。</p></article>
+<article><b>02</b><h3>边读边写</h3><p>在双页视图里通读，在页面上画高亮、写批注或手写签名。需要分享时，可以把批注固定在纸面上。</p></article>
+<article><b>03</b><h3>一批文稿一起处理</h3><p>把裁边、识别、加笔记栏和压缩串起来。另存副本，保留原稿。失败的文件可单独重试。</p></article>
+</div></section>
+<section class="section" id="install"><div class="eyebrow">03 / GET STARTED</div><h2>安装与使用</h2>
+<details open><summary>我的 Mac 能运行吗？</summary><p>支持 Apple 芯片，最低部署目标 macOS 13，尚未在 macOS 13 实机验证。解压 ZIP，将整个 PDF Studio.app 放入「应用程序」。此测试版仅有本地签名，未经过 Apple 公证。请核对 <a href="https://github.com/llfne/PDF-Studio/releases/tag/v1.5.0">发布页</a> 的文件校验值。</p></details>
+<details><summary>文件会上传吗？</summary><p>应用在本机处理 PDF，不需要注册。这里的网页演示只使用内置示例，实际导出以应用为准。</p></details>
+<details><summary>裁掉的内容会永久消失吗？</summary><p>裁切和双页切分仅改变可见范围。请使用「阅读与批注 → 涂销」框选敏感内容。涂销会把整份文件重建为图像，丢失原文字、链接和批注，请单独保存并仔细复核。</p></details>
+</section></main>
+<footer><span>PDF Studio · 1.5.0</span><a href="https://github.com/llfne/PDF-Studio/issues">反馈问题 ↗</a></footer>
 <script>
-const range=document.querySelector('#margin'),paper=document.querySelector('#paper'),label=document.querySelector('#label')
-function resizePaper(){
- const n=Number(range.value),width=210+n
- paper.style.width=width/330*100+'%'
- paper.style.setProperty('--edge',210/width*100+'%')
- range.setAttribute('aria-valuetext',n+' 毫米')
- label.textContent=n+' mm'
- label.hidden=n<56
- document.querySelector('#size').textContent=width+' × 297 mm'
+const el=id=>document.getElementById(id), tabs=[...document.querySelectorAll('.tabs button')], palette=['#ffffff','#fff9e9','#dfbb86','#e5c6a8','#e2e8d9','#e4f2fb'];
+let style=2;
+function draw(){
+ const margin=+el('margin').value,gap=+el('gap').value,paper=el('paper'),pad=el('pad'),material=el('stock').selectedIndex;
+ el('width').value=margin+' mm';el('pitch').value=gap+' mm';el('size').value=(210+margin)+' × 297 mm';
+ paper.style.width=(210+margin)/330*100+'%';paper.firstElementChild.style.width=210/(210+margin)*100+'%';
+ pad.style.borderLeftWidth=margin?'1px':'0';paper.style.background=el('base').value;
+ const grid=el('grain'),w=grid.width=margin*4,h=grid.height=297*4,c=grid.getContext('2d');
+ if(!w)return;
+ let seed=416;const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ grid.style.opacity=1;grid.style.mixBlendMode='normal';
+ if(material){
+  c.fillStyle='#352417';
+  for(let i=0;i<w*h/9;i++){c.globalAlpha=random()*(material===2 ? .16 : .07);c.fillRect(random()*w,random()*h,material===4?5:2,material===3?5:2)}
+ }
+ c.globalAlpha=.58;c.fillStyle=c.strokeStyle=el('ink').value;c.lineWidth=.85;c.beginPath();
+ const d=gap*4;
+ if(style===2||style===3)for(let y=d/2;y<h;y+=d){c.moveTo(0,y);c.lineTo(w,y)}
+ if(style===2)for(let x=d/2;x<w;x+=d){c.moveTo(x,0);c.lineTo(x,h)}
+ if(style===1||style===4)for(let x=d/2;x<w;x+=d)for(let y=d/2;y<h;y+=d){
+ if(style===1){c.moveTo(x+1.3,y);c.arc(x,y,1.3,0,2*Math.PI)}else{c.moveTo(x-2.5,y);c.lineTo(x+2.5,y);c.moveTo(x,y-2.5);c.lineTo(x,y+2.5)}}
+ if(style===1)c.fill();else c.stroke()
 }
-range.addEventListener('input',resizePaper)
-resizePaper()
+function choose(i){style=i;tabs.forEach((t,j)=>t.setAttribute('aria-pressed',String(i===j)));el('gap').disabled=i===0;draw()}
+tabs.forEach((t,i)=>t.onclick=()=>choose(i));
+for(const id of ['margin','gap','base','ink'])el(id).oninput=draw;
+el('stock').onchange=()=>{el('base').value=palette[el('stock').selectedIndex];draw()};
+el('reset').onclick=()=>{el('margin').value=80;el('gap').value=6;el('base').value=palette[1];el('ink').value='#587786';el('stock').selectedIndex=1;choose(2)};
+choose(2);
 </script>
-</body>
-</html>
+</body></html>

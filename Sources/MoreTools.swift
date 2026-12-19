@@ -45,7 +45,8 @@ extension Toolbox {
                     primary("识别为文本", "在下方显示可编辑文字") { try runOCR(false) }
                     primary("生成可搜索 PDF…", "添加不可见的文字层，保留原图") { try runOCR(true) }
                 }
-                Text("适用于扫描件。对已有文字的页面再次识别可能产生重复文本。识别结果请校对。").foregroundStyle(.secondary)
+                Toggle("生成 PDF 时跳过已有可提取文字的页", isOn: $skipText)
+                Text("含少量页眉或页码的扫描页也会跳过。需要强制识别时请取消勾选，注意文字重复。").foregroundStyle(.secondary)
             }
             Section("PDFPatcher 识别结果") {
                 HStack {
@@ -69,7 +70,32 @@ extension Toolbox {
                     primary("写入已有文字层…", "使用最近导入或识别的原始坐标，无需再次识别") { try runOCR(true, existing: ocrRecords) }
                         .disabled(ocrRecords.isEmpty)
                 }
-                Text("手工修改下方文字仅用于保存文本和制作目录。写入文字层和导出 XML 采用最近一次识别或导入的坐标记录。").foregroundStyle(.secondary)
+                Text("下方整段文本用于保存或生成目录。校对文字层时，请逐行修改并选择「写入已有文字层」。").foregroundStyle(.secondary)
+                if !ocrRecords.isEmpty {
+                    let pages = ocrRecords.keys.sorted()
+                    let current = pages.contains(correctionPage) ? correctionPage : pages[0]
+                    Picker("逐行校对", selection: Binding(get: { current }, set: { correctionPage = $0 })) {
+                        ForEach(pages, id: \.self) { i in Text("第 \(i) 页").tag(i) }
+                    }
+                    ForEach(0..<(ocrRecords[current]?.count ?? 0), id: \.self) { i in
+                        TextField(
+                            "第 \(i+1) 行",
+                            text: Binding(
+                                get: {
+                                    guard let lines = ocrRecords[current], lines.indices.contains(i) else {
+                                        return ""
+                                    }
+                                    return lines[i].text
+                                },
+                                set: { v in
+                                    guard var lines = ocrRecords[current], lines.indices.contains(i) else {
+                                        return
+                                    }
+                                    lines[i] = OCRLine(text: v, box: lines[i].box, vertical: lines[i].vertical)
+                                    ocrRecords[current] = lines
+                                }))
+                    }
+                }
             }
             Section("结果") {
                 TextEditor(text: $recognised).font(.body).frame(minHeight: 158)
@@ -142,9 +168,10 @@ extension Toolbox {
     }
     func runOCR(_ write: Bool, existing: LegacyOCR.Pages? = nil) throws {
         let pages = try existing.map { Set($0.keys) } ?? Set(indices(ocrRange))
-        let target = write ? saveURL("可搜索") : nil
-        if write && target == nil { return }
-        run(existing == nil ? "正在初始化本机识别…" : "正在写入文字层…") {
+        let skip = write && skipText
+        let work: (URL?) throws -> String = { [self] target in
+            let selected = skip ? try file.needsOCR(pages) : pages
+            guard !selected.isEmpty else { throw Problem("所选页已有文字层，没有重复写入。") }
             try file.check()
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(
@@ -153,17 +180,22 @@ extension Toolbox {
             let layer = dir.appendingPathComponent("text.pdf")
             var saved = LegacyOCR.Pages()
             let text = try Media.ocr(
-                file, selection: pages, layer: write ? layer : nil, imported: existing,
+                file, selection: selected, layer: write ? layer : nil, imported: existing,
                 capture: { i, lines in saved[i] = lines }, progress: progress)
             let records = saved
             awaitMain { ocrRecords = records }
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { throw Problem("本次没有识别到文字") }
-            if let target { _ = try file.changedCopy(options: ["ocr": layer.path], target: target) }
-            return text
-        } finished: { value in
-            recognised = value
-            result = target
-            status = "识别了 \(pages.count) 页，共 \(value.count) 个字符。" + (write ? "可搜索 PDF 已保存。" : "")
+            if let target {
+                _ = try file.changedCopy(
+                    options: ["ocr": layer.path, "ocrPages": Array(selected)], target: target)
+            }
+            awaitMain { recognised = text }
+            return "处理 \(selected.count) 页，跳过 \(pages.count-selected.count) 页，共 \(text.count) 个字符。"
+        }
+        if write {
+            process("正在生成文字层…", review: stage) { try work($0) }
+        } else {
+            run("正在初始化本机识别…") { try work(nil) }
         }
     }
     func scan() {
@@ -232,13 +264,10 @@ extension Toolbox {
                     guard let fontURL, !sourceFont.isEmpty else { throw Problem("请选择源字体和替换文件") }
                     let name = sourceFont
                     let selectedFace = face
-                    guard let target = saveURL("字体") else { return }
-                    run("正在校验字体并嵌入…") {
+                    process("正在校验字体并嵌入…", review: stage) { target in
                         let options = try fontOptions(fontURL, match: name, face: selectedFace)
                         _ = try file.changedCopy(options: ["font": options], target: target)
                         return "字体已嵌入，请检查成品。"
-                    } finished: { _ in
-                        result = target
                     }
                 }
             }

@@ -3,7 +3,10 @@ import SwiftUI
 struct Inspector: View {
     @ObservedObject var model: Studio
     @State private var linked = false
-    @State private var side = 0
+    @State private var side = 2
+    @State private var custom = false
+    @State private var crop = false
+    @State private var more = false
     private let directions = ["左", "上", "右", "下"]
     private var rel: Bool { model.recipe.relative }
     private var uniform: Bool { model.recipe.paper != nil }
@@ -99,53 +102,6 @@ struct Inspector: View {
             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.secondary.opacity(0.24)))
             .help(directions[index] + "边，正数向外扩展，负数向内裁切")
     }
-    func quick(_ name: String, _ edges: [String]) -> some View {
-        Button(name) {
-            linked = false
-            model.recipe.edges = edges
-            model.viewMode = .guides
-        }
-        .controlSize(.small).help("依次设置左、上、右、下为 " + edges.joined(separator: " / ") + (rel ? " 倍" : " mm"))
-    }
-    var presets: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("预设").fontWeight(.semibold)
-                Spacer()
-                Menu("我的预设") {
-                    Button("保存当前设置…") { model.savePreset() }.disabled(issue != nil)
-                    if !model.presets.isEmpty {
-                        Divider()
-                        ForEach(model.presets) { item in
-                            Button(item.name) {
-                                linked = false
-                                model.recipe = item.recipe
-                                model.viewMode = .guides
-                            }
-                        }
-                        Menu("删除预设") {
-                            ForEach(model.presets) { item in
-                                Button(item.name) { model.presets.removeAll { $0.id == item.id } }
-                            }
-                        }
-                    }
-                }.fixedSize().help("保存、使用或删除自定义预设")
-            }
-            if !uniform {
-                HStack(spacing: 5) {
-                    if rel {
-                        quick("左 0.5 倍", ["0.5", "0", "0", "0"])
-                        quick("左 1 倍", ["1", "0", "0", "0"])
-                        quick("右 1 倍", ["0", "0", "1", "0"])
-                    } else {
-                        quick("四边 +5", Array(repeating: "5", count: 4))
-                        quick("四边 −5", Array(repeating: "-5", count: 4))
-                        quick("左 +20", ["20", "0", "0", "0"])
-                    }
-                }
-            }
-        }
-    }
     @ViewBuilder var dimensions: some View {
         if let p = model.spec {
             let m = model.rule?.margins(p, model.number + 1) ?? Margins()
@@ -177,70 +133,194 @@ struct Inspector: View {
                 Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
         }
     }
-    var adjustments: some View {
+    private var basic: Bool {
+        !custom && !rel && !uniform
+            && model.recipe.edges.enumerated().allSatisfy { i, v in i == side || Recipe.parse(v) == 0 }
+    }
+    private var amount: Double { abs(Recipe.parse(model.recipe.edges[side]) ?? 0) }
+    func adjust(_ value: Double, _ direction: Int, _ cutting: Bool) {
+        var r = model.recipe
+        r.paper = nil
+        r.relative = false
+        r.edges = Array(repeating: "0", count: 4)
+        r.edges[direction] = decimal(cutting ? -value : value)
+        linked = false
+        side = direction
+        crop = cutting
+        custom = false
+        model.recipe = r
+        if model.viewMode == .original { model.viewMode = .guides }
+    }
+    var quickEditor: some View {
         VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                ForEach([0, 2, 1, 3], id: \.self) { i in
+                    Button {
+                        adjust(amount == 0 ? (crop ? 5 : 70) : amount, i, crop)
+                    } label: {
+                        Label(
+                            directions[i], systemImage: ["arrow.left", "arrow.up", "arrow.right", "arrow.down"][i]
+                        )
+                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                        .foregroundColor(side == i ? .white : .primary)
+                        .background(
+                            side == i ? Color.sea : Color.secondary.opacity(0.09),
+                            in: RoundedRectangle(cornerRadius: 8))
+                    }.buttonStyle(.plain)
+                }
+            }
             HStack {
-                Text("页面边界").font(.title3.bold())
+                Text(crop ? "裁去" : "留白").fontWeight(.medium)
+                Slider(
+                    value: Binding(get: { min(amount, 150) }, set: { adjust($0, side, crop) }), in: 0...150,
+                    step: 1, onEditingChanged: model.editingSlider)
+                TextField(
+                    "0",
+                    text: Binding(
+                        get: { model.recipe.edges[side].replacingOccurrences(of: "-", with: "") },
+                        set: { v in
+                            let t = v.replacingOccurrences(of: "-", with: "")
+                            model.recipe.edges[side] = crop && !t.isEmpty ? "-" + t : t
+                        })
+                ).multilineTextAlignment(.center).frame(width: 46)
+                Text("mm").foregroundStyle(.secondary)
+            }
+            HStack(spacing: 6) {
+                ForEach(crop ? [3, 5, 10, 20] : [20, 40, 70, 100], id: \.self) { n in
+                    Button("\(n) mm") { adjust(Double(n), side, crop) }.controlSize(.small).frame(
+                        maxWidth: .infinity)
+                }
+            }
+        }
+    }
+    var adjustments: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("页面设计").font(.title2.bold())
                 Spacer()
-                Button("重置") {
+                Menu {
+                    Button("保存为预设…") { model.savePreset() }.disabled(issue != nil)
+                    ForEach(model.presets) { item in
+                        Button(item.name) {
+                            model.recipe = item.recipe
+                            custom = true
+                        }
+                    }
+                    if !model.presets.isEmpty {
+                        Menu("删除预设") {
+                            ForEach(model.presets) { item in
+                                Button(item.name) { model.presets.removeAll { $0.name == item.name } }
+                            }
+                        }
+                    }
+                } label: {
+                    Text("预设")
+                }.fixedSize()
+                Button {
                     linked = false
+                    custom = false
+                    side = 2
+                    crop = false
                     model.recipe = Recipe()
                     model.viewMode = .guides
-                }.buttonStyle(.link).help("还原所有边距和页码设置")
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                }.buttonStyle(.borderless).help("重置页面设计")
             }
-            Picker("调整方式", selection: Binding(get: { kind }, set: changeMode)) {
-                Text("绝对 · mm").tag(0)
-                Text("相对 · 倍数").tag(1)
-                Text("统一尺寸").tag(2)
-            }.labelsHidden().pickerStyle(.segmented).help("绝对与相对按当前页换算。统一尺寸按目标宽高居中裁切或补白")
-            if uniform {
-                paperControls
+            Picker(
+                "",
+                selection: Binding(
+                    get: { basic ? (crop ? 1 : 0) : 2 },
+                    set: { choice in
+                        if choice == 2 { custom = true } else { adjust(choice == 1 ? 5 : 70, side, choice == 1) }
+                    })
+            ) {
+                Text("扩边").tag(0)
+                Text("裁切").tag(1)
+                Text("自定义").tag(2)
+            }.labelsHidden().pickerStyle(.segmented)
+            if basic {
+                quickEditor
             } else {
-                Text(rel ? "左右按原宽，上下按原高。正扩展，负裁切。" : "正数向外扩展，负数向内裁切。").font(.caption).foregroundStyle(.secondary)
-                VStack(spacing: 7) {
-                    HStack(spacing: 10) {
-                        field(0)
-                        field(2)
+                Picker("调整方式", selection: Binding(get: { kind }, set: changeMode)) {
+                    Text("绝对 · mm").tag(0)
+                    Text("相对 · 倍数").tag(1)
+                    Text("统一尺寸").tag(2)
+                }.labelsHidden().pickerStyle(.segmented).help("绝对与相对按当前页换算。统一尺寸按目标宽高居中裁切或补白")
+                if uniform {
+                    paperControls
+                } else {
+                    Text(rel ? "左右按原宽，上下按原高。正扩展，负裁切。" : "正数向外扩展，负数向内裁切。").font(.caption).foregroundStyle(
+                        .secondary)
+                    VStack(spacing: 7) {
+                        HStack(spacing: 10) {
+                            field(0)
+                            field(2)
+                        }
+                        HStack(spacing: 10) {
+                            field(1)
+                            field(3)
+                        }
                     }
-                    HStack(spacing: 10) {
-                        field(1)
-                        field(3)
-                    }
+                    Toggle(
+                        "四边联动",
+                        isOn: Binding(
+                            get: { linked },
+                            set: {
+                                linked = $0
+                                if linked { set(side, model.recipe.edges[side]) }
+                            })
+                    )
+                    .help("把最近编辑的数值应用到四边")
                 }
-                Toggle(
-                    "四边联动",
-                    isOn: Binding(
-                        get: { linked },
-                        set: {
-                            linked = $0
-                            if linked { set(side, model.recipe.edges[side]) }
-                        })
-                )
-                .help("把最近编辑的数值应用到四边")
             }
-            dimensions
+            if !basic || !crop {
+                Divider()
+                PaperControls(model: model)
+            }
+            if let issue { Text(issue).foregroundStyle(.red) }
             Divider()
-            presets
-            Divider()
-            HStack {
-                Text("应用到").fontWeight(.semibold)
-                Spacer()
-                Picker("页面范围", selection: $model.recipe.scope) {
-                    ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.labelsHidden().fixedSize().help("只调整每份文件中符合条件的页面，其余页面原样保留")
+            DisclosureGroup("范围与装订", isExpanded: $more) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("应用到").fontWeight(.semibold)
+                        Spacer()
+                        Picker("页面范围", selection: $model.recipe.scope) {
+                            ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }.labelsHidden().fixedSize().help("只调整每份文件中符合条件的页面，其余页面原样保留")
+                    }
+                    if model.recipe.scope == .range {
+                        TextField("例如 1, 3-5, 8", text: $model.recipe.range).help("每个文稿从第 1 页分别计数，不存在的页码会跳过")
+                    }
+                    if !uniform { Toggle("偶数页左右镜像", isOn: $model.recipe.mirror).help("在每份文件的偶数页交换左右边距，适合双面装订") }
+                }.padding(.top, 10)
             }
-            if model.recipe.scope == .range {
-                TextField("例如 1, 3-5, 8", text: $model.recipe.range).help("每个文稿从第 1 页分别计数，不存在的页码会跳过")
+            if model.recipe.scope != .all && !more {
+                Text(model.recipe.scope.rawValue + " " + model.recipe.range).foregroundStyle(.secondary)
             }
-            if !uniform { Toggle("偶数页左右镜像", isOn: $model.recipe.mirror).help("在每份文件的偶数页交换左右边距，适合双面装订") }
-            Text("同一设置应用于列表中的全部文稿。").font(.caption).foregroundStyle(.secondary)
+            if model.files.count > 1 { Text("边距和纸张将应用到全部文稿").font(.caption).foregroundStyle(.secondary) }
+            if model.files.count == 1 && model.recipe != Recipe() {
+                Button("应用到工作副本") { model.bakeMargins() }.disabled(issue != nil)
+                    .help("固定当前边距并重置参数，再继续使用其他工具。可撤销。")
+            }
+            if !basic { dimensions }
+        }.onChange(of: model.recipe.edges) { values in
+            if basic, let v = Recipe.parse(values[side]), v != 0 { crop = v < 0 }
         }
     }
     var output: some View {
         VStack(alignment: .leading, spacing: 11) {
-            Picker("导出方式", selection: $model.mode) {
-                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }.labelsHidden().pickerStyle(.segmented).help("保留各文件、按列表合并，或按页数、页段、书签拆分")
+            if model.files.count > 1 || model.mode != .separate {
+                Picker("导出方式", selection: $model.mode) {
+                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.labelsHidden().pickerStyle(.segmented).help("保留各文件、按列表合并，或按页数、页段、书签拆分")
+            } else {
+                HStack {
+                    Text("导出当前文稿").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("按页拆分…") { model.mode = .split }.buttonStyle(.link)
+                }
+            }
             if model.mode == .merge {
                 Toggle("按文件名添加上级书签", isOn: $model.chapters).help("自动保留文档内书签，按合并顺序更新目标页码")
                 if model.chapters {
@@ -272,7 +352,7 @@ struct Inspector: View {
                         Text("页拆为一份 PDF")
                     }
                 }
-            } else {
+            } else if model.files.count > 1 {
                 Text(
                     model.mode == .merge
                         ? (model.files.count < 2 ? "请再导入一份文稿。" : "按左侧顺序合并为一份 PDF。") : "另存为新文件，保留原件。"

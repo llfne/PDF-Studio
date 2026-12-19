@@ -14,12 +14,15 @@ struct Response: Decodable {
     var changedImages, keptImages: Int?
 }
 struct Source: Identifiable {
-    let id = UUID()
+    var id = UUID()
     let url: URL, password: String, pages: [PageSpec], encrypted: Bool, signed: Bool, warning: Bool
     let stamp: FileStamp?
     var details = DocumentDetails()
     var imageSource: URL?
-    var original: URL { imageSource ?? url }
+    var importedPDF: URL?
+    var origin: URL?
+    var folder: RevisionFolder?
+    var original: URL { origin ?? imageSource ?? url }
     var name: String { url.deletingPathExtension().lastPathComponent }
     var input: [String: String] { ["path": url.path, "password": password] }
     func check() throws {
@@ -78,6 +81,7 @@ struct Job {
     var chapterNames = [UUID: String]()
     var chapterStyle = 1
     func write(to target: URL, rule: Rule) throws -> Bool {
+        var sheets = [(PageSpec, Margins)]()
         var boxes = [[Double]]()
         var inputs = [[String: String]]()
         for source in files {
@@ -87,10 +91,25 @@ struct Job {
             inputs.append(input)
             for i in range ?? source.pages.indices {
                 let page = source.pages[i]
-                boxes.append(page.box(rule.margins(page, i + 1)))
+                let margins = rule.margins(page, i + 1)
+                if rule.note?.active == true { sheets.append((page, margins)) }
+                boxes.append(page.box(margins))
             }
         }
+        if files.count == 1, range == nil, files[0].folder != nil, boxes.allSatisfy({ $0.isEmpty }) {
+            // Preserve the exact verified bytes, especially for target-size compression.
+            let tmp = target.deletingLastPathComponent().appendingPathComponent(".studio-" + UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: tmp) }
+            try FileManager.default.copyItem(at: files[0].url, to: tmp)
+            try files[0].check()
+            try Task.checkCancellation()
+            try FileManager.default.moveItem(at: tmp, to: target)
+            return files[0].warning
+        }
+        let paperFolder = sheets.isEmpty ? nil : try RevisionFolder()
+        defer { withExtendedLifetime(paperFolder) {} }
         var options = [String: Any]()
+        if let paperFolder, let note = rule.note { options = try note.layer(sheets, paperFolder) }
         if files.count > 1 || range != nil {
             var marks = [Mark]()
             var offset = 0
@@ -126,20 +145,43 @@ struct Jump: Equatable {
 
 @MainActor final class Studio: ObservableObject {
     static let shared = Studio()
-    @Published var files = [Source]()
-    @Published var selected: UUID?
-    @Published var recipe = Recipe()
-    @Published var mode = Mode.separate
-    @Published var split = "1"
+    var trackingSession = false
+    @Published var files = [Source]() { didSet { saveSession() } }
+    @Published var selected: UUID? { didSet { saveSession() } }
+    @Published var past = [HistoryStep]()
+    @Published var future = [HistoryStep]()
+    @Published var searching = false
+    var restoring = false
+    private var dragStart: Recipe?
+    func editingSlider(_ editing: Bool) {
+        if editing {
+            dragStart = recipe
+        } else if let original = dragStart {
+            dragStart = nil
+            if original != recipe { record(HistoryStep(name: "页面设计", settings: original)) }
+            saveSession()
+        }
+    }
+    @Published var recipe = Recipe() {
+        didSet {
+            if dragStart == nil { saveSession() }
+            if dragStart == nil && oldValue != recipe && !files.isEmpty {
+                record(HistoryStep(name: "页面设置", settings: oldValue))
+            }
+        }
+    }
+    @Published var mode = Mode.separate { didSet { saveSession() } }
+    @Published var split = "1" { didSet { saveSession() } }
     @Published var chapters = true
     @Published var chapterStyle = 1
     @Published var chapterNames = [UUID: String]()
+    var startTool = ""
     @Published var tools = false
-    @Published var splitMode = SplitMode.fixed
+    @Published var splitMode = SplitMode.fixed { didSet { saveSession() } }
     @Published var chapterDepth = 1
     @Published var splitTitle = false
-    @Published var sections = ""
-    @Published var page = 0
+    @Published var sections = "" { didSet { saveSession() } }
+    @Published var page = 0 { didSet { saveSession() } }
     @Published var jump = Jump(index: 0)
     @Published var zoom = 1.0
     @Published var fitWidth = false
@@ -182,15 +224,22 @@ struct Jump: Equatable {
         jump = Jump(index: 0)
     }
     func remove(_ file: Source) {
+        if file.folder != nil && !confirmDiscard("从列表移除这份工作副本？") { return }
+        forget(file.id)
         files.removeAll { $0.id == file.id }
         if files.isEmpty {
+            past = []
+            future = []
+            searching = false
             recipe = Recipe()
             mode = .separate
             zoom = 1
             fitWidth = false
             viewMode = .guides
         }
-        if file.imageSource != nil, let i = scratch.firstIndex(of: file.url.deletingLastPathComponent()) {
+        if file.imageSource != nil,
+            let i = scratch.firstIndex(of: (file.importedPDF ?? file.url).deletingLastPathComponent())
+        {
             try? FileManager.default.removeItem(at: scratch.remove(at: i))
         }
         if file.id == selected { select(files.first) }
@@ -279,6 +328,13 @@ struct Jump: Equatable {
                             signed: r.signedForm == true, warning: r.warning == true, stamp: stamp,
                             details: r.details ?? DocumentDetails(), imageSource: image ? original : nil)
                         try source.check()
+                        if let previous = files.first(where: { $0.original == original }) {
+                            if previous.folder != nil {
+                                select(previous)
+                                break
+                            }
+                            forget(previous.id)
+                        }
                         files.removeAll { $0.original == original }
                         files.append(source)
                         select(source)

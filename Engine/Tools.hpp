@@ -281,7 +281,8 @@ static void updateLinks(QPDF &d, NSDictionary *opt) {
             for (NSNumber *v in op[@"rect"])
                 rect.appendItem(n(v.doubleValue));
             a.replaceKey("/Rect", rect);
-            arr.appendItem(d.makeIndirectObject(a));
+            if (!rect.isRectangle())
+                throw runtime_error("链接坐标无效");
         }
         int target = [op[@"target"] intValue];
         if (target > 0 && target <= int(pages.size())) {
@@ -294,6 +295,30 @@ static void updateLinks(QPDF &d, NSDictionary *opt) {
             auto action = Obj::parse("<< /S /URI >>");
             action.replaceKey("/URI", Obj::newString(str(op[@"url"])));
             a.replaceKey("/A", action);
+        }
+        if (idx < 0) {
+            auto same = [&](Obj old) {
+                auto rect = entry(old, "/Rect");
+                if (nameOf(entry(old, "/Subtype")) != "/Link" || !rect.isRectangle())
+                    return false;
+                for (int j = 0; j < 4; j++)
+                    if (abs(rect.getArrayItem(j).getNumericValue() -
+                            a.getKey("/Rect").getArrayItem(j).getNumericValue()) > 0.001)
+                        return false;
+                auto act = entry(old, "/A");
+                if (target <= 0)
+                    return nameOf(entry(act, "/S")) == "/URI" &&
+                           [textOf(entry(act, "/URI")) isEqualToString:op[@"url"]];
+                auto dest = old.getKey("/Dest");
+                if (!dest.isArray() && nameOf(entry(act, "/S")) == "/GoTo")
+                    dest = entry(act, "/D");
+                return target <= int(pages.size()) && dest.isArray() && dest.getArrayNItems() == 2 &&
+                       dest.getArrayItem(0).isSameObjectAs(pages[target-1]) &&
+                       dest.getArrayItem(1).isNameAndEquals("/Fit");
+            };
+            auto items = arr.getArrayAsVector();
+            if (none_of(items.begin(), items.end(), same))
+                arr.appendItem(d.makeIndirectObject(a));
         }
     }
 }
@@ -427,7 +452,8 @@ static void applyTools(QPDF &d, NSDictionary *opt) {
         editNode(d, op);
 }
 
-static void addOCR(QPDF &d, NSString *path) {
+static void addLayer(QPDF &d, NSString *path, bool invisible, NSArray *selection) {
+    NSSet *selected = selection ? [NSSet setWithArray:selection] : nil;
     QPDF ocr;
     ocr.processFile(str(path).c_str());
     ocr.setImmediateCopyFrom(true);
@@ -436,6 +462,8 @@ static void addOCR(QPDF &d, NSString *path) {
     if (pages.size() != layers.size())
         throw runtime_error("文字层页数不符");
     for (size_t i = 0; i < pages.size(); i++) {
+        if (selected && ![selected containsObject:@(i+1)])
+            continue;
         auto p = pages[i];
         QPDFPageObjectHelper page(p);
         auto form = d.copyForeignObject(QPDFPageObjectHelper(layers[i]).getFormXObjectForPage(false));
@@ -454,7 +482,10 @@ static void addOCR(QPDF &d, NSString *path) {
             return key;
         };
         auto x = add("/XObject", "/StudioText", form);
-        auto gs = add("/ExtGState", "/StudioGS", Obj::parse("<< /Type /ExtGState /ca 0 /CA 0 >>"));
+        string effect;
+        if (invisible)
+            effect = add("/ExtGState", "/StudioGS", Obj::parse("<< /Type /ExtGState /ca 0 /CA 0 >>")) +
+                     " gs BT 3 Tr ET ";
         auto m = page.getMediaBox().getArrayAsRectangle(), b = page.getCropBox().getArrayAsRectangle();
         double left = max(m.llx, b.llx), bottom = max(m.lly, b.lly), right = min(m.urx, b.urx),
                top = min(m.ury, b.ury);
@@ -468,7 +499,7 @@ static void addOCR(QPDF &d, NSString *path) {
         if (rot == 270)
             cm = "0 -1 1 0 " + num(left) + " " + num(top);
         page.addPageContents(d.newStream("q\n"), true);
-        page.addPageContents(d.newStream("\nQ\nq " + cm + " cm " + gs + " gs BT 3 Tr ET " + x + " Do Q\n"),
+        page.addPageContents(d.newStream("\nQ\nq " + cm + " cm " + effect + x + " Do Q\n"),
                              false);
     }
 }
