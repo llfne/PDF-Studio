@@ -46,6 +46,10 @@ extension Source {
         next.origin = original
         next.importedPDF = importedPDF ?? url
         next.folder = folder
+        next.ancestry =
+            pages.count == self.pages.count
+            ? pages.indices.map { provenance($0) }
+            : pages.map { _ in PageOrigin(number: nil, spec: nil, label: "重组页") }
         try next.check()
         return next
     }
@@ -54,7 +58,7 @@ extension Source {
 struct HistoryStep {
     let name: String
     var file: Source?
-    var settings: Recipe?
+    var snapshot: DesignState?
     var page = 0
     var swap: (UUID, UUID)?
 }
@@ -65,7 +69,7 @@ extension Studio {
         guard !restoring else { return }
         future.removeAll()
         past.append(step)
-        if past.count > 40 { past.removeFirst() }
+        while past.count > prefs.history { past.removeFirst() }
         // Cap disk-backed history independently of cheap parameter changes.
         while past.lazy.filter({ $0.file != nil }).count > 8 { past.removeFirst() }
     }
@@ -75,14 +79,19 @@ extension Studio {
     }
     func forget(_ id: UUID) {
         for list in [\Studio.past, \Studio.future] {
-            self[keyPath: list].removeAll { $0.file?.id == id || $0.swap?.0 == id || $0.swap?.1 == id }
+            self[keyPath: list].removeAll {
+                $0.file?.id == id || $0.snapshot?.items[id] != nil || $0.swap?.0 == id || $0.swap?.1 == id
+            }
         }
     }
     func travel(redo: Bool) {
         guard !tools, busy.isEmpty, let step = redo ? future.last : past.last else { return }
         var reverse = HistoryStep(name: step.name)
         restoring = true
-        defer { restoring = false }
+        defer {
+            restoring = false
+            saveSession()
+        }
         if let file = step.file {
             guard let i = files.firstIndex(where: { $0.id == file.id }) else { return }
             do { try file.check() } catch {
@@ -102,9 +111,9 @@ extension Studio {
             reverse.swap = pair
             files.swapAt(a, b)
         }
-        if let settings = step.settings {
-            reverse.settings = recipe
-            recipe = settings
+        if let settings = step.snapshot {
+            reverse.snapshot = design
+            design = settings
         }
         result = nil
         if redo {
@@ -118,7 +127,7 @@ extension Studio {
     func apply(_ next: Source, named name: String, reset: Bool = false) {
         guard let i = files.firstIndex(where: { $0.id == next.id }) else { return }
         let oldPage = number
-        record(HistoryStep(name: name, file: files[i], settings: reset ? recipe : nil, page: oldPage))
+        record(HistoryStep(name: name, file: files[i], snapshot: reset ? design : nil, page: oldPage))
         files[i] = next
         selected = next.id
         page = min(oldPage, next.pages.count - 1)
@@ -127,6 +136,7 @@ extension Studio {
             restoring = true
             recipe = Recipe()
             restoring = false
+            saveSession()
         }
         result = nil
     }
@@ -156,9 +166,9 @@ extension Studio {
     func confirmDiscard(_ message: String) -> Bool {
         let alert = NSAlert()
         alert.messageText = message
-        alert.informativeText = "工作副本和编辑历史仅在本次会话有效。需要保留的修改请先导出。"
+        alert.informativeText = "未导出的调整、工作副本和编辑历史仅在本次会话有效。需要保留的修改请先导出。"
         alert.addButton(withTitle: "返回")
-        alert.addButton(withTitle: "放弃工作副本")
+        alert.addButton(withTitle: "放弃修改")
         return alert.runModal() == .alertSecondButtonReturn
     }
 }

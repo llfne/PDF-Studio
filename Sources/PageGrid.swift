@@ -72,12 +72,12 @@ struct GridState {
     mutating func remove() { replace(tiles.filter { !selected.contains($0.id) }) }
 }
 
-private actor ThumbnailStore {
+actor ThumbnailStore {
     let renderer: Renderer
     let cache = NSCache<NSNumber, CGImage>()
-    init(_ file: Source) {
+    init(_ file: Source, megabytes: Int = 32) {
         renderer = Renderer(file, includeAnnotations: true)
-        cache.totalCostLimit = 32 * 1024 * 1024
+        cache.totalCostLimit = megabytes * 1024 * 1024
     }
     func thumbnail(_ index: Int) -> CGImage? {
         if Task.isCancelled { return nil }
@@ -93,7 +93,7 @@ private actor ThumbnailStore {
     }
 }
 
-private struct TileImage: View {
+struct TileImage: View {
     let store: ThumbnailStore, tile: Tile, page: PageSpec, size: Double
     @State private var image: CGImage?
     @State private var failed = false

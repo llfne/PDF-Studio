@@ -10,6 +10,7 @@ enum Tool: String, CaseIterable {
     case scanLab = "扫描增强"
     case flow = "批量工作流"
     case privacy = "隐私与加密"
+    case impose = "页面拼版"
     case pages = "页面整理"
     case size = "统一尺寸"
     case bookmarks = "书签编辑"
@@ -35,6 +36,7 @@ enum Tool: String, CaseIterable {
         case .scanPages: return "按内容自动裁边，或把一页分成左右两页"
         case .stationery: return "在纸面添加文字、图片水印和页码"
         case .compress: return "压缩图片或尝试指定文件大小"
+        case .impose: return "将多页讲义拼在同一张纸上，预留笔记区"
         case .pages: return "提取、删除、重排、旋转页面，或纠正扫描倾斜"
         case .size: return "指定纸张宽高和对齐方式，保持原内容比例"
         case .bookmarks: return "编辑书签层级、位置与样式，查找替换或导入导出目录"
@@ -62,6 +64,7 @@ enum Tool: String, CaseIterable {
         case .scanPages: return "crop"
         case .stationery: return "textformat"
         case .compress: return "arrow.down.right.and.arrow.up.left"
+        case .impose: return "rectangle.split.2x2"
         case .pages: return "rectangle.stack"
         case .size: return "rectangle.expand.vertical"
         case .bookmarks: return "bookmark"
@@ -86,7 +89,28 @@ struct Toolbox: View {
     @Environment(\.dismiss) var dismiss
     let applyRevision: (Source, String) -> Void
     var design = Recipe()
+    var designs = [UUID: Recipe]()
+    @ObservedObject var studio = Studio.shared
     @State var tool = Tool.grid
+    @State private var filter = ""
+    @State private var section = 0
+    @State var imposition = Imposition()
+    var visibleTools: [Tool] {
+        let list =
+            section == 0
+            ? Tool.allCases
+            : (section == 1 ? studio.prefs.favorites : studio.prefs.recent).compactMap { Tool(rawValue: $0) }
+        return list.filter {
+            filter.isEmpty
+                || ($0.rawValue + " " + $0.hint + ($0 == .ocr ? " OCR" : "")).localizedCaseInsensitiveContains(
+                    filter)
+        }
+    }
+    func visitTool(_ new: Tool) {
+        studio.startTool = new.rawValue
+        studio.recentlyUsed(new.rawValue)
+        if (new == .fonts || new == .objects) && nodes.isEmpty { scan() }
+    }
     @State var strokes = [Stroke]()
     @State var findings = [ScanFinding]()
     @State var omitted = Set<Int>()
@@ -228,6 +252,11 @@ struct Toolbox: View {
                 Text(file.url.lastPathComponent).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
                 Spacer()
                 Text("\(file.pages.count) 页").foregroundStyle(.secondary)
+                Button {
+                    studio.help(tool.rawValue)
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                }.help("当前工具的帮助")
                 Button("完成") { if strokes.isEmpty && grid.past.isEmpty { dismiss() } else { confirmClose = true } }
                     .keyboardShortcut(.cancelAction).disabled(running).help(
                         "关闭工具箱，未导出的临时设置将丢弃")
@@ -236,8 +265,15 @@ struct Toolbox: View {
             HStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
-                        ForEach(Tool.allCases, id: \.self) { entry in
-                            if let title = groupName(entry) {
+                        TextField("搜索工具", text: $filter).textFieldStyle(.roundedBorder).padding(.bottom, 6)
+                        Picker("工具", selection: $section) {
+                            Text("全部").tag(0)
+                            Text("收藏").tag(1)
+                            Text("最近").tag(2)
+                        }.pickerStyle(.segmented).labelsHidden().padding(.bottom, 6)
+                        if visibleTools.isEmpty { Text("暂无匹配工具").foregroundStyle(.secondary).padding(12) }
+                        ForEach(visibleTools, id: \.self) { entry in
+                            if section == 0, filter.isEmpty, let title = groupName(entry) {
                                 Text(title).font(.caption.bold()).foregroundStyle(.secondary).padding(.top, 8)
                                     .padding(.leading, 10)
                             }
@@ -245,19 +281,23 @@ struct Toolbox: View {
                                 status = ""
                                 result = nil
                                 tool = entry
-                                if (entry == .fonts || entry == .objects) && nodes.isEmpty { scan() }
+
                             } label: {
                                 HStack {
                                     Image(systemName: entry.icon).frame(width: 21)
                                     Text(entry.rawValue)
                                     Spacer()
                                 }.padding(.horizontal, 10).frame(height: 28).contentShape(Rectangle())
-                            }.buttonStyle(.plain).foregroundColor(entry == tool ? .white : .primary)
+                            }.buttonStyle(.plain).foregroundColor(entry == tool ? studio.prefs.tint : .primary)
                                 .background(
-                                    entry == tool ? Color.accentColor : .clear,
+                                    entry == tool ? studio.prefs.tint.opacity(0.12) : .clear,
                                     in: RoundedRectangle(cornerRadius: 7)
                                 )
-                                .help(entry.hint)
+                                .help(entry.hint).contextMenu {
+                                    Button(studio.prefs.favorites.contains(entry.rawValue) ? "取消收藏" : "收藏到快捷栏") {
+                                        studio.toggleFavorite(entry.rawValue)
+                                    }
+                                }
                         }
                     }.padding(10)
                 }.frame(width: 184).background(.regularMaterial)
@@ -266,6 +306,12 @@ struct Toolbox: View {
                     HStack {
                         Text(tool.rawValue).font(.system(size: 21, weight: .semibold))
                         Spacer()
+                        Button {
+                            studio.toggleFavorite(tool.rawValue)
+                        } label: {
+                            Image(
+                                systemName: studio.prefs.favorites.contains(tool.rawValue) ? "star.fill" : "star")
+                        }.buttonStyle(.borderless).help("在主窗口快捷栏显示")
                         if file.signed {
                             Label("另存将影响签名", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                         }
@@ -288,7 +334,14 @@ struct Toolbox: View {
                             }, page: initialPage - 1)
                     } else if tool == .grid {
                         PageGrid(file: file, state: $grid) { items in
-                            process("页面整理", review: true) { target in
+                            process(
+                                "页面整理", review: true,
+                                origins: items.map {
+                                    $0.blank
+                                        ? PageOrigin(number: nil, spec: nil, label: "新增空白页")
+                                        : file.provenance($0.source)
+                                }
+                            ) { target in
                                 let warning = try file.arrange(items, target: target)
                                 return "共 \(items.count) 页。请检查书签、链接及表单。" + (warning ? "文稿含修复警告。" : "")
                             }
@@ -300,6 +353,7 @@ struct Toolbox: View {
                     } else {
                         Form {
                             switch tool {
+                            case .impose: impositionPanel
                             case .scanLab, .privacy, .flow: labTools
                             case .compress, .scanPages, .stationery: processingTools
                             case .pages, .size: pageTools
@@ -317,7 +371,8 @@ struct Toolbox: View {
             HStack(spacing: 12) {
                 if running { ProgressView().controlSize(.small) }
                 if ![
-                    .markup, .flow, .privacy, .scanLab, .grid, .compress, .stationery, .scanPages, .pictures,
+                    .impose, .markup, .flow, .privacy, .scanLab, .grid, .compress, .stationery, .scanPages,
+                    .pictures,
                     .extract, .render, .rename,
                 ].contains(
                     tool)
@@ -371,8 +426,11 @@ struct Toolbox: View {
             } message: {
                 Text("页面总览或批注中的临时编辑将丢失。已另存的文件不受影响。")
             }
+            .onChange(of: tool) { visitTool($0) }
             .onAppear {
                 guard grid.tiles.isEmpty else { return }
+                compression.level = studio.prefs.compression
+                visitTool(tool)
                 grid = GridState(file.pages.count, initialPage - 1)
                 marks = file.details.marks
                 metadata = file.details.meta
@@ -446,7 +504,10 @@ struct Toolbox: View {
     func copyPDF(_ options: [String: Any], order: [Int]? = nil, boxes: [[Double]]? = nil) {
         let key = options["unprotect"] as? Bool == true && !file.details.owner ? ownerKey : nil
         ownerKey = ""
-        process("正在写入并校验 PDF…", review: stage && options["unprotect"] as? Bool != true) { target in
+        process(
+            "正在写入并校验 PDF…", review: stage && options["unprotect"] as? Bool != true,
+            origins: order?.map { file.provenance($0 - 1) }
+        ) { target in
             var stats = ""
             let warning = try file.changedCopy(
                 order: order, boxes: boxes, options: options, target: target, ownerKey: key

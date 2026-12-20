@@ -51,7 +51,7 @@ extension Toolbox {
                     primary("预览移除所选页", "不会修改原稿") {
                         let order = (1...file.pages.count).filter { !omitted.contains($0) }
                         guard !order.isEmpty else { throw Problem("至少保留一页") }
-                        process("正在整理…", review: true) { target in
+                        process("正在整理…", review: true, origins: order.map { file.provenance($0 - 1) }) { target in
                             _ = try file.changedCopy(order: order, options: [:], target: target)
                             return "已保留 \(order.count) 页"
                         }
@@ -143,6 +143,7 @@ extension Toolbox {
         guard flow.enabled, let dest = folder() else { return }
         let plan = flow
         let style = design
+        let variants = designs
         report = ""
         retryIDs = []
         run("正在启动队列…") {
@@ -152,7 +153,7 @@ extension Toolbox {
                 try Task.checkCancellation()
                 do {
                     let url = freshURL(dest, src.name + "_处理", "pdf")
-                    try plan.run(src, recipe: style, to: url) { step in
+                    try plan.run(src, recipe: variants[src.id] ?? style, to: url) { step in
                         awaitMain { status = "\(i+1) / \(list.count) · \(src.name) · " + step }
                     }
                     ok += 1

@@ -5,6 +5,10 @@ import SwiftUI
 @main struct ViewTests {
     @MainActor static func main() throws {
         _ = NSApplication.shared
+        if CommandLine.arguments.count > 1 {
+            try Studio16.run(URL(fileURLWithPath: CommandLine.arguments[1]))
+            if CommandLine.arguments.count > 2 { return }
+        }
         let src = URL(fileURLWithPath: "Resources/山海手记.pdf")
         let r = try Engine.read(src, "")
         let file = Source(
@@ -33,11 +37,25 @@ import SwiftUI
             window.close()
         }
         try render("main", Content(model: model), 996, 640)
-        model.recipe = Recipe(edges:["0","0","80","0"],note:NotePaper(pattern:.squares,stock:.cotton,gap:6,base:Stock.cotton.tint))
+        model.recipe = Recipe(
+            edges: ["0", "0", "80", "0"],
+            note: NotePaper(pattern: .squares, stock: .cotton, gap: 6, base: Stock.cotton.tint))
         model.viewMode = .final
-        try render("paper",Content(model:model),1240,816)
-        model.recipe.note = NotePaper(pattern:.dots,stock:.kraft,gap:6,base:Stock.kraft.tint,ink:0x76552f,strength:80)
-        try render("kraft",Content(model:model),1240,816)
+        try render("paper", Content(model: model), 1240, 816)
+        model.showPaper = true
+        try render("styles", Content(model: model), 1240, 816)
+        model.showPaper = false
+        try render("dark", Content(model: model).preferredColorScheme(.dark), 996, 640)
+        model.viewMode = .compare
+        try render("compare", Content(model: model), 1240, 800)
+        model.viewMode = .guides
+        try render("guide", Guide(model: model), 780, 525)
+        for index in 0..<6 {
+            try render("settings" + String(index), SettingsPanel(model: model, tab: index), 620, 535)
+        }
+        model.recipe.note = NotePaper(
+            pattern: .dots, stock: .kraft, gap: 6, base: Stock.kraft.tint, ink: 0x76552f, strength: 80)
+        try render("kraft", Content(model: model), 1240, 816)
         for tool in Tool.allCases {
             let panel = Toolbox(
                 file: file, initialPage: 1, all: [file], importCopy: { _ in }, applyRevision: { _, _ in },

@@ -1,0 +1,137 @@
+PDF Studio 1.6.0 (6) | 2026-12-20 | arm64 | macOS 27.2.1 | Xcode 27.3
+PDF-Studio-1.6.0-arm64.dmg | 24,225,260 bytes
+SHA-256 1c01388056de88e6c820c998056db19c6256f22bda8538a8d7a85be59bad0798
+
+bash Tests/test.sh  | exit 0 | 72 PASS lines including fixture setup
+bash build.sh --package-only | exit 0 | matched tested inputs and binaries
+bash Tests/standalone.sh | exit 0 | 5 PASS lines
+Additional integration rerun against the PDFEngine copied from the mounted DMG | exit 0 | 32 repeated PASS lines
+Local site test | 1280 / 390 / 320 CSS pixels, page sizes, colours, patterns, textures, reset and DMG URL
+Existing ZIP hashes for 1.2.0, 1.3.0 and 1.5.0 are unchanged.
+
+Notes
+* Unit and integration counts include setup and repeated checks, not independent test cases.
+* Tests/complex.py passes a non-PDF on purpose. The qpdf repair warnings there are expected.
+* AppKit mouse events cover edge dragging. Rendering views does not exercise every button.
+* PDFium render comparisons use equal viewports to avoid the effect of fractional pixel widths.
+* The 1,000 page shared-image fixture is not a scroll FPS or memory benchmark.
+* On this host hdiutil emitted compatibility warnings. The signed copy matched the bundle.
+* The first launch from a temporary folder reported a sandbox-extension warning and completed normally.
+  The same copied application launched and quit again from an isolated workspace without this warning.
+* Ad hoc signed, not notarized. No quarantined first-launch, macOS 13 hardware, Intel, or second-machine tests.
+* Cross-reader checks use PDFKit, Core Graphics, PDFium and pypdf. Acrobat, iPad apps and physical printers were not tested.
+
+Source
+PASS: four rotations, relative margins, mirroring, range parsing, invalid crop, mm formatting
+PASS: AES, password prompt, rotation, UserUnit, raw streams, text, image, annotation, split, merge
+PASS: lossless monochrome Flate, two-colour palette, text and annotation removal, sectional labels, owner validation, broken input
+PASS: 1000 mixed-size pages, rotations, shared content and output bounds
+PASS: CCITT Group 4, arithmetic JBIG2, JBIG2 auto, Flate, smallest candidate and 1-bit roundtrip
+PASS: compact object streams, rendered pixels, soft mask RGBA and palette
+PASS: inline images, original resolution and selectable pixel deduplication
+PASS: collection face and outline conversion Helvetica.ttc
+PASS: collection face and outline conversion Hiragino Sans GB.ttc
+PASS: recover GBK-EUC-H / Adobe-GB1 with missing ToUnicode
+PASS: mixed one and two byte GBK, TJ kerning preserved
+PASS: reverse embedded TrueType glyph indices when ToUnicode is missing
+PASS: refuse unavailable Chinese glyphs before writing
+PASS: full XML restores original stream bytes, qpdf JSON includes streams and trailer
+PASS: apply multiple changes to standalone array object
+PASS: full-bleed 1280px raster, AES preview, rotated documents
+PASS: chapter split, front matter, duplicate bookmarks and external targets
+PASS: replaced file and split subset
+PASS: separately supplied owner password
+PASS: PDFPatcher sample XML, GB2312, hierarchy
+PASS: branch reorder, parent deletion and XYZ bookmark XML roundtrip
+PASS: uniform A4 merged output, seven pages
+PASS: 2 degree scan detected with correction -2.05
+PASS: bookmarks, XPath, regex, TOC, split, merge, remap, metadata, link, rotation, coordinates, object edit, XML, cleanup, labels
+PASS: legacy page ranges, rotation, MediaBox and CropBox
+PASS: legacy XML styles, colour, dimensions, XYZ, FitR, safe actions, viewer flags, labels, links and PDF readback
+PASS: OCR XML positions and searchable PDF overlay on rotated page
+PASS: legacy TXT custom indentation, full-width digits, page offset, labels, metadata and roundtrip
+PASS: native PDFKit finds Chinese and mixed-width text after GBK and TrueType recovery
+PASS: extract/PNG/images to PDF/font
+PASS: OCR
+PASS: independent OCR text extraction and pixel equality at 108 dpi
+PASS: CID TrueType font embedded, Chinese and Latin text, nonblank render
+PASS: 1-bit indexed RGB palette and 8-bit soft mask extraction
+PASS: original DCT JPEG bytes preserved during extraction
+PASS: exact white expansion, crop, original pixels with path smoothing disabled, bounded edge antialiasing at 72 dpi
+PASS: workspace fixtures generated
+PASS: case-insensitive search counts, skip text while OCRing mixed pages
+PASS: grid range, multi-drag, undo, redo, duplicate, blank, delete, bookmarks, split RTL and automatic crop
+PASS: watermarks, header, footer, link deduplication and deskew link coordinates
+PASS: compression targets, smaller-only fallback
+PASS: interactive form safeguards, blank-only input, invalid split and no partial outputs
+PASS: 1000 shared-image pages, 112 thumbnail samples, selected spreads to 1003 pages
+PASS: chained operations, history, exact export, overwrite refusal and AES revision
+PASS: PDFium pixel-perfect reassembly, 4 rotations with UserUnit, crop and visible overlay placement, text extraction
+PASS: RGB Flate/JPEG compression, live text and mixed OCR layer, image watermark
+PASS: 6 paper stocks, 5 rulings, old and new presets, split, merge and encrypted note pages
+PASS: privacy inspection and role-specific permissions
+PASS: main renderer displays annotations without adding them to OCR input
+PASS: PDFKit annotations and image-only copies generated
+PASS: Vision orientation, black-edge bounds, blank and duplicate pages and chained batch workflow
+PASS: session manifest and recipe recovery
+PASS: PDFium verifies paper textures, rotated note areas and exact original page pixels
+PASS: strict independent parsing of all annotation output objects
+PASS: independent AES-256 permissions, annotation subtypes and flattened appearance
+PASS: opaque black pixels verified inside extracted bitmap, no source text layer, attachments, links or outlines
+PASS: workspace fixtures generated
+PASS: AppKit mouse down, drag and release on all four handles and one-step undo
+PASS: edit four independent edges, linked pair and crop, change paper, compare, undo/redo, export and reopen
+PASS: mirrored drag mapping, temporary link, target aspect lock, hidden margins retained
+PASS: content-aware crop preflight and unchanged-page path
+PASS: per-document settings, four-region overlay, batch sync/undo, mixed-document merge and split
+PASS: 13 paper patterns, 14 stocks, embedded photo, configuration roundtrip and malformed settings rejection
+PASS: optional link and outline removal, form export
+PASS: rotated imposition, booklet page order, annotation input, notes layout and invalid geometry rejection
+PASS: main minimum size, 24 native SwiftUI tool panels and review instantiated and rendered
+PASS: PDFium original pixel equality, four zone colours and corners, independent rotated pages, pypdf form retention
+PASS: 14 distinct stationery exports rendered, text and unmodified source page retained
+PASS: independent booklet, handout, 4 rotated cells and extractable vector text
+PASS: all executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved
+PASS expansion, crop, split and merge with empty PATH
+PASS: bundled isolated Python and FontTools under empty PATH
+
+DMG
+PASS: read-only DMG mount, Applications alias, copy, detach and bundle comparison
+PASS: copied macOS application finished launching and exited normally
+PASS: all executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved
+PASS expansion, crop, split and merge with empty PATH
+PASS: bundled isolated Python and FontTools under empty PATH
+
+Copied engine
+PASS: workspace fixtures generated
+PASS: case-insensitive search counts, skip text while OCRing mixed pages
+PASS: grid range, multi-drag, undo, redo, duplicate, blank, delete, bookmarks, split RTL and automatic crop
+PASS: watermarks, header, footer, link deduplication and deskew link coordinates
+PASS: compression targets, smaller-only fallback
+PASS: interactive form safeguards, blank-only input, invalid split and no partial outputs
+PASS: 1000 shared-image pages, 112 thumbnail samples, selected spreads to 1003 pages
+PASS: chained operations, history, exact export, overwrite refusal and AES revision
+PASS: PDFium pixel-perfect reassembly, 4 rotations with UserUnit, crop and visible overlay placement, text extraction
+PASS: RGB Flate/JPEG compression, live text and mixed OCR layer, image watermark
+PASS: 6 paper stocks, 5 rulings, old and new presets, split, merge and encrypted note pages
+PASS: privacy inspection and role-specific permissions
+PASS: main renderer displays annotations without adding them to OCR input
+PASS: PDFKit annotations and image-only copies generated
+PASS: Vision orientation, black-edge bounds, blank and duplicate pages and chained batch workflow
+PASS: session manifest and recipe recovery
+PASS: PDFium verifies paper textures, rotated note areas and exact original page pixels
+PASS: strict independent parsing of all annotation output objects
+PASS: independent AES-256 permissions, annotation subtypes and flattened appearance
+PASS: opaque black pixels verified inside extracted bitmap, no source text layer, attachments, links or outlines
+PASS: workspace fixtures generated
+PASS: AppKit mouse down, drag and release on all four handles and one-step undo
+PASS: edit four independent edges, linked pair and crop, change paper, compare, undo/redo, export and reopen
+PASS: mirrored drag mapping, temporary link, target aspect lock, hidden margins retained
+PASS: content-aware crop preflight and unchanged-page path
+PASS: per-document settings, four-region overlay, batch sync/undo, mixed-document merge and split
+PASS: 13 paper patterns, 14 stocks, embedded photo, configuration roundtrip and malformed settings rejection
+PASS: optional link and outline removal, form export
+PASS: rotated imposition, booklet page order, annotation input, notes layout and invalid geometry rejection
+PASS: PDFium original pixel equality, four zone colours and corners, independent rotated pages, pypdf form retention
+PASS: 14 distinct stationery exports rendered, text and unmodified source page retained
+PASS: independent booklet, handout, 4 rotated cells and extractable vector text

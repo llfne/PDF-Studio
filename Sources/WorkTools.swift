@@ -18,7 +18,9 @@ extension Toolbox {
         }
     }
 
-    func process(_ title: String, review: Bool, work: @escaping (URL) throws -> String) {
+    func process(
+        _ title: String, review: Bool, origins: [PageOrigin]? = nil, work: @escaping (URL) throws -> String
+    ) {
         attempt {
             let dir = review ? try RevisionFolder() : nil
             guard
@@ -30,6 +32,10 @@ extension Toolbox {
                 if let dir {
                     try Task.checkCancellation()
                     staged = try file.revision(dir)
+                    if let origins {
+                        guard origins.count == staged?.pages.count else { throw Problem("页码来源数量不一致") }
+                        staged?.ancestry = origins
+                    }
                     try Task.checkCancellation()
                 }
                 return message
@@ -70,7 +76,16 @@ extension Toolbox {
                     } else {
                         let ratio = fraction / 100
                         let rtl = rightFirst
-                        process("正在切分…", review: true) { target in
+                        let sources = file.pages.indices.flatMap { i -> [PageOrigin] in
+                            let source = file.provenance(i)
+                            guard selected.contains(i + 1) else { return [source] }
+                            return (rtl ? ["右半页", "左半页"] : ["左半页", "右半页"]).map { name in
+                                var item = source
+                                item.label += " · " + name
+                                return item
+                            }
+                        }
+                        process("正在切分…", review: true, origins: sources) { target in
                             _ = try file.splitSpreads(selected, fraction: ratio, rtl: rtl, target: target)
                             return "已切分 \(selected.count) 页。请检查切分线与阅读顺序。"
                         }
@@ -207,6 +222,8 @@ struct RevisionReview: View {
     @State private var left = 1
     @State private var right = 1
     @State private var linked = true
+    @State private var wipe = false
+    @State private var fraction = 0.5
     @State private var zoom = 1.0
     func panel(_ file: Source, _ title: String, _ page: Binding<Int>) -> some View {
         VStack {
@@ -228,11 +245,33 @@ struct RevisionReview: View {
                 Button("适合整页") { zoom = 1 }
                 Slider(value: $zoom, in: 1...5, step: 0.25).frame(width: 120)
                 Text("\(Int(zoom*100))%").monospacedDigit()
+                Toggle("滑动对比", isOn: $wipe)
                 Toggle("同步页码", isOn: $linked)
             }
-            HStack {
-                panel(original, "处理前", $left)
-                panel(next, "处理后", $right)
+            if wipe {
+                GeometryReader { area in
+                    ZStack(alignment: .leading) {
+                        ComparisonPage(file: next, index: min(next.pages.count, max(right, 1)) - 1, zoom: zoom)
+                        ComparisonPage(
+                            file: original, index: min(original.pages.count, max(left, 1)) - 1, zoom: zoom
+                        )
+                        .mask(alignment: .leading) { Rectangle().frame(width: area.size.width * fraction) }
+                        Rectangle().fill(Color.accentColor).frame(width: 2).offset(x: area.size.width * fraction)
+                    }.contentShape(Rectangle()).gesture(
+                        DragGesture(minimumDistance: 0).onChanged {
+                            fraction = min(1, max(0, $0.location.x / max(1, area.size.width)))
+                        })
+                }
+                HStack {
+                    Stepper("处理前 \(left)", value: $left, in: 1...original.pages.count)
+                    Slider(value: $fraction, in: 0...1)
+                    Stepper("处理后 \(right)", value: $right, in: 1...next.pages.count)
+                }
+            } else {
+                HStack {
+                    panel(original, "处理前", $left)
+                    panel(next, "处理后", $right)
+                }
             }
             HStack {
                 Text(message).lineLimit(3).help(message)

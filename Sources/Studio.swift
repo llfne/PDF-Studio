@@ -22,6 +22,7 @@ struct Source: Identifiable {
     var importedPDF: URL?
     var origin: URL?
     var folder: RevisionFolder?
+    var ancestry: [PageOrigin]?
     var original: URL { origin ?? imageSource ?? url }
     var name: String { url.deletingPathExtension().lastPathComponent }
     var input: [String: String] { ["path": url.path, "password": password] }
@@ -80,23 +81,30 @@ struct Job {
     var chapters = false
     var chapterNames = [UUID: String]()
     var chapterStyle = 1
+    var rules = [UUID: Rule]()
+    var policy = Preferences()
     func write(to target: URL, rule: Rule) throws -> Bool {
         var sheets = [(PageSpec, Margins)]()
+        var notes = [NotePaper?]()
         var boxes = [[Double]]()
         var inputs = [[String: String]]()
         for source in files {
             try source.check()
+            let rule = rules[source.id] ?? rule
             var input = source.input
             if let range { input["range"] = "\(range.lowerBound+1)-\(range.upperBound)" }
             inputs.append(input)
             for i in range ?? source.pages.indices {
                 let page = source.pages[i]
                 let margins = rule.margins(page, i + 1)
-                if rule.note?.active == true { sheets.append((page, margins)) }
+                notes.append(rule.note)
+                sheets.append((page, margins))
                 boxes.append(page.box(margins))
             }
         }
-        if files.count == 1, range == nil, files[0].folder != nil, boxes.allSatisfy({ $0.isEmpty }) {
+        if !policy.stripping, files.count == 1, range == nil, files[0].folder != nil,
+            boxes.allSatisfy({ $0.isEmpty })
+        {
             // Preserve the exact verified bytes, especially for target-size compression.
             let tmp = target.deletingLastPathComponent().appendingPathComponent(".studio-" + UUID().uuidString)
             defer { try? FileManager.default.removeItem(at: tmp) }
@@ -106,10 +114,13 @@ struct Job {
             try FileManager.default.moveItem(at: tmp, to: target)
             return files[0].warning
         }
-        let paperFolder = sheets.isEmpty ? nil : try RevisionFolder()
+        let paperFolder = notes.contains(where: { $0?.active == true }) ? try RevisionFolder() : nil
         defer { withExtendedLifetime(paperFolder) {} }
         var options = [String: Any]()
-        if let paperFolder, let note = rule.note { options = try note.layer(sheets, paperFolder) }
+        if let paperFolder { options = try NotePaper().layer(sheets, paperFolder, styles: notes) }
+        if !policy.keepNotes { options["omitNotes"] = true }
+        if !policy.keepLinks { options["omitLinks"] = true }
+        if !policy.keepMarks { options["omitMarks"] = true }
         if files.count > 1 || range != nil {
             var marks = [Mark]()
             var offset = 0
@@ -137,6 +148,7 @@ enum ViewMode: String, CaseIterable {
     case guides = "编辑"
     case final = "成品"
     case original = "原稿"
+    case compare = "对比"
 }
 struct Jump: Equatable {
     let id = UUID()
@@ -146,27 +158,59 @@ struct Jump: Equatable {
 @MainActor final class Studio: ObservableObject {
     static let shared = Studio()
     var trackingSession = false
+    var helpWindow: NSPanel?
+    weak var mainWindow: NSWindow?
+    var lastTarget: Paper?
     @Published var files = [Source]() { didSet { saveSession() } }
     @Published var selected: UUID? { didSet { saveSession() } }
     @Published var past = [HistoryStep]()
     @Published var future = [HistoryStep]()
     @Published var searching = false
     var restoring = false
-    private var dragStart: Recipe?
+    @Published var prefs = Preferences.read() {
+        didSet {
+            UserDefaults.standard.set(try? JSONEncoder().encode(prefs), forKey: Preferences.key)
+        }
+    }
+    @Published var events = [String]()
+    @Published var cacheEpoch = 0
+    @Published var linkage = 0
+    @Published var comparePosition = 0.50
+    @Published var sideBySide = false
+    @Published var peeking = false
+    @Published var showSize = false
+    @Published var showPaper = false
+    @Published var thumbnailMode = false
+    @Published var showGuide = false
+    @Published var helpSubject = "快速入门"
+    @Published var settingsVisible = false
+    var savedRevisions = Set<URL>()
+    var cleanDesign = DesignState()
+    private var dragStart: DesignState?
     func editingSlider(_ editing: Bool) {
         if editing {
-            dragStart = recipe
+            dragStart = design
         } else if let original = dragStart {
             dragStart = nil
-            if original != recipe { record(HistoryStep(name: "页面设计", settings: original)) }
+            if original != design { record(HistoryStep(name: "页面设计", snapshot: original)) }
             saveSession()
         }
     }
-    @Published var recipe = Recipe() {
+    var recipe: Recipe {
+        get { design.value(current?.id) }
+        set {
+            if design.independent, let id = current?.id {
+                design.items[id] = newValue
+            } else {
+                design.common = newValue
+            }
+        }
+    }
+    @Published var design = DesignState() {
         didSet {
             if dragStart == nil { saveSession() }
-            if dragStart == nil && oldValue != recipe && !files.isEmpty {
-                record(HistoryStep(name: "页面设置", settings: oldValue))
+            if dragStart == nil && oldValue != design && !files.isEmpty {
+                record(HistoryStep(name: "页面设置", snapshot: oldValue))
             }
         }
     }
@@ -190,8 +234,8 @@ struct Jump: Equatable {
     @Published var notice = ""
     @Published var result: URL?
     @Published var presets: [Preset] =
-        (try? JSONDecoder().decode([Preset].self, from: UserDefaults.standard.data(forKey: "recipes") ?? Data()))
-        ?? []
+        ((try? JSONDecoder().decode([Preset].self, from: UserDefaults.standard.data(forKey: "recipes") ?? Data()))
+        ?? []).filter { (try? $0.recipe.compile()) != nil }
     {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(presets), forKey: "recipes") }
     }
@@ -219,28 +263,39 @@ struct Jump: Equatable {
     var count: Int { files.reduce(0) { $0 + $1.pages.count } }
     var rule: Rule? { try? recipe.compile() }
     func select(_ file: Source?) {
+        if dragStart != nil { editingSlider(false) }
         selected = file?.id
         page = 0
         jump = Jump(index: 0)
     }
     func remove(_ file: Source) {
-        if file.folder != nil && !confirmDiscard("从列表移除这份工作副本？") { return }
+        if prefs.confirm
+            && (file.folder != nil || (files.count == 1 && hasPending) || design.items[file.id] != nil)
+            && !confirmDiscard("从列表移除这份工作副本？")
+        {
+            return
+        }
         forget(file.id)
         files.removeAll { $0.id == file.id }
         if files.isEmpty {
             past = []
             future = []
             searching = false
-            recipe = Recipe()
+            configure()
             mode = .separate
             zoom = 1
-            fitWidth = false
+            fitWidth = prefs.widthFit
             viewMode = .guides
         }
         if file.imageSource != nil,
             let i = scratch.firstIndex(of: (file.importedPDF ?? file.url).deletingLastPathComponent())
         {
             try? FileManager.default.removeItem(at: scratch.remove(at: i))
+        }
+        if design.items[file.id] != nil {
+            restoring = true
+            design.items[file.id] = nil
+            restoring = false
         }
         if file.id == selected { select(files.first) }
         if files.count < 2 && mode == .merge { mode = .separate }
@@ -283,6 +338,8 @@ struct Jump: Equatable {
         }
     }
     func load(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        let firstOpen = files.isEmpty
         if !busy.isEmpty || tools {
             pending += urls
             return
@@ -342,13 +399,20 @@ struct Jump: Equatable {
                     }
                 } catch { errors.append(original.lastPathComponent + " · " + error.localizedDescription) }
             }
+            if firstOpen, !files.isEmpty, errors.isEmpty, !prefs.startTool.isEmpty, !restoring {
+                DispatchQueue.main.async { self.openTool(self.prefs.startTool) }
+            }
+            if !files.isEmpty { log("已载入，工作区共 \(count) 页") }
             if !errors.isEmpty { notice = errors.joined(separator: "\n") }
         }
     }
     func plan() throws -> ([Job], Rule) {
-        let r = try recipe.compile()
+        let common = try recipe.compile()
+        var rules = [UUID: Rule]()
         var jobs = [Job]()
         for file in files {
+            let r = try design.value(file.id).compile()
+            rules[file.id] = r
             func validate(_ indices: Range<Int>) throws {
                 for i in indices {
                     if let msg = r.validate(file.pages[i], i + 1) { throw Problem(file.name + " · " + msg) }
@@ -381,7 +445,7 @@ struct Jump: Equatable {
                             chapterNames: [file.id: name]))
                 }
             } else if mode == .separate {
-                jobs.append(Job(files: [file], name: file.name + "_已调整"))
+                jobs.append(Job(files: [file], name: prefs.outputName(file.name)))
             }
         }
         if mode == .merge {
@@ -392,89 +456,141 @@ struct Jump: Equatable {
                     chapterStyle: chapterStyle)
             ]
         }
-        return (jobs, r)
+        for i in jobs.indices {
+            jobs[i].rules = rules
+            jobs[i].policy = prefs
+        }
+        return (jobs, common)
     }
     func export() {
         guard busy.isEmpty, !tools, !files.isEmpty else { return }
         do {
             let (jobs, rule) = try plan()
-            var cautions = [String]()
-            if files.contains(where: { $0.signed }) { cautions.append("文件可能含数字签名。导出的副本将无法保留原签名的有效性。") }
-            if mode == .merge && files.contains(where: { $0.encrypted }) { cautions.append("合并后的新文件不会加密。") }
-            if mode != .separate && files.contains(where: { $0.details.outlineFailed }) {
-                cautions.append("有文档的书签解析失败，无法完整保留。")
-            }
-            if jobs.count > 50 { cautions.append("这次会生成 \(jobs.count) 份 PDF。") }
-            if !cautions.isEmpty {
-                let a = NSAlert()
-                a.messageText = "确认导出"
-                a.informativeText = cautions.joined(separator: "\n")
-                a.addButton(withTitle: "继续导出")
-                a.addButton(withTitle: "取消")
-                guard a.runModal() == .alertFirstButtonReturn else { return }
-            }
-            var targets = [URL]()
-            if jobs.count == 1 {
-                let panel = NSSavePanel()
-                panel.allowedContentTypes = [.pdf]
-                panel.nameFieldStringValue = jobs[0].name + ".pdf"
-                panel.prompt = "导出"
-                panel.message = "请使用新的文件名，原文件和已有文件都会保留。"
-                guard panel.runModal() == .OK, let url = panel.url else { return }
-                guard !FileManager.default.fileExists(atPath: url.path),
-                    !files.contains(where: { $0.url.standardizedFileURL == url.standardizedFileURL })
-                else { throw Problem("文件已存在，请换一个文件名") }
-                targets = [url]
-            } else {
-                let panel = NSOpenPanel()
-                panel.canChooseDirectories = true
-                panel.canChooseFiles = false
-                panel.canCreateDirectories = true
-                panel.prompt = "导出 \(jobs.count) 份"
-                panel.message = "选择目标文件夹，同名文件自动编号。"
-                guard panel.runModal() == .OK, let folder = panel.url else { return }
-                var used = Set<String>()
-                for job in jobs {
-                    var url = folder.appendingPathComponent(job.name + ".pdf")
-                    var n = 2
-                    while used.contains(url.path.lowercased()) || FileManager.default.fileExists(atPath: url.path)
-                    {
-                        url = folder.appendingPathComponent("\(job.name) (\(n)).pdf")
-                        n += 1
-                    }
-                    used.insert(url.path.lowercased())
-                    targets.append(url)
-                }
-            }
-            busy = "准备导出"
-            notice = ""
+            busy = "检查页面和导出选项…"
             result = nil
+            let snapshot = design
             task = Task {
-                defer { finish() }
-                var done = 0
-                var warnings = 0
-                var errors = [String]()
-                for (job, url) in zip(jobs, targets) {
-                    if Task.isCancelled { break }
-                    busy = "正在导出 \(done+errors.count+1) / \(jobs.count)   \(url.lastPathComponent)"
-                    do {
-                        if try await Task.detached(
-                            priority: .userInitiated, operation: { try job.write(to: url, rule: rule) }
-                        ).value {
-                            warnings += 1
-                        }
-                        done += 1
-                        result = url
-                    } catch { errors.append(job.name + " · " + error.localizedDescription) }
+                let worker = Task.detached(priority: .userInitiated) { try Job.inspect(jobs) }
+                do {
+                    let risks = try await withTaskCancellationHandler(
+                        operation: { try await worker.value }, onCancel: { worker.cancel() })
+                    try Task.checkCancellation()
+                    guard snapshot == design else { throw Problem("页面参数已更新，请重新导出") }
+                    busy = ""
+                    task = nil
+                    try chooseTargets(jobs, rule, risks)
+                } catch {
+                    if !Task.isCancelled { notice = error.localizedDescription }
+                    finish()
                 }
-                notice =
-                    (Task.isCancelled ? "已停止，" : "") + "已导出 \(done) 份 PDF"
-                    + (warnings > 0 ? "，\(warnings) 份含修复警告，请检查。" : "")
-                if !errors.isEmpty { notice += "\n" + errors.joined(separator: "\n") }
             }
         } catch {
             notice = error.localizedDescription
             result = nil
+        }
+    }
+    func chooseTargets(_ jobs: [Job], _ rule: Rule, _ risks: [String]) throws {
+        defer { if busy.isEmpty { finish() } }
+        var cautions = risks
+        if files.contains(where: { $0.signed }) { cautions.append("文件可能含数字签名。导出的副本将无法保留原签名的有效性。") }
+        if mode == .merge && files.contains(where: { $0.encrypted }) { cautions.append("合并后的新文件不会加密。") }
+        if mode != .separate && files.contains(where: { $0.details.outlineFailed }) {
+            cautions.append("有文档的书签解析失败，无法完整保留。")
+        }
+        if jobs.count > 50 { cautions.append("这次会生成 \(jobs.count) 份 PDF。") }
+        if !cautions.isEmpty {
+            let a = NSAlert()
+            a.messageText = "确认导出"
+            a.informativeText = cautions.joined(separator: "\n")
+            a.addButton(withTitle: "继续导出")
+            a.addButton(withTitle: "取消")
+            guard a.runModal() == .alertFirstButtonReturn else { return }
+        }
+        let directory =
+            prefs.destination.isEmpty ? nil : URL(fileURLWithPath: prefs.destination, isDirectory: true)
+        var targets = [URL]()
+        if jobs.count == 1 {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.pdf]
+            panel.directoryURL = directory
+            panel.nameFieldStringValue = jobs[0].name + ".pdf"
+            panel.prompt = "导出"
+            panel.message = "请使用新的文件名，原文件和已有文件都会保留。"
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            guard !FileManager.default.fileExists(atPath: url.path),
+                !files.contains(where: { $0.url.standardizedFileURL == url.standardizedFileURL })
+            else { throw Problem("文件已存在，请换一个文件名") }
+            targets = [url]
+        } else {
+            let panel = NSOpenPanel()
+            panel.directoryURL = directory
+            panel.canChooseDirectories = true
+            panel.canChooseFiles = false
+            panel.canCreateDirectories = true
+            panel.prompt = "导出 \(jobs.count) 份"
+            panel.message = prefs.collision == 0 ? "选择目标文件夹，同名文件自动编号。" : "重名时停止，保留全部原文件。"
+            guard panel.runModal() == .OK, let folder = panel.url else { return }
+            var used = Set<String>()
+            for job in jobs {
+                var url = folder.appendingPathComponent(job.name + ".pdf")
+                var n = 2
+                while used.contains(url.path.lowercased()) || FileManager.default.fileExists(atPath: url.path) {
+                    if prefs.collision == 1 { throw Problem("存在同名文件，请换一个目录或修改命名方式") }
+                    url = folder.appendingPathComponent("\(job.name) (\(n)).pdf")
+                    n += 1
+                }
+                used.insert(url.path.lowercased())
+                targets.append(url)
+            }
+        }
+        busy = "准备导出"
+        notice = ""
+        result = nil
+        task = Task {
+            defer { finish() }
+            var done = 0
+            var warnings = 0
+            var errors = [String]()
+            let limit = prefs.economical ? 1 : prefs.parallel
+            let paths = targets
+            var submitted = 0
+            let total = jobs.reduce(0) { $0 + ($1.range?.count ?? $1.files.reduce(0) { $0 + $1.pages.count }) }
+            busy = "正在导出 \(jobs.count) 份文稿 · \(total) 页"
+            await withTaskGroup(of: (Int, Bool, String?).self) { group in
+                while submitted < jobs.count || !group.isEmpty {
+                    while !Task.isCancelled && submitted < jobs.count && submitted - done - errors.count < limit {
+                        let i = submitted
+                        submitted += 1
+                        group.addTask {
+                            do {
+                                try Task.checkCancellation()
+                                return (i, try jobs[i].write(to: paths[i], rule: rule), nil)
+                            } catch { return (i, false, error.localizedDescription) }
+                        }
+                    }
+                    guard let (i, warning, failure) = await group.next() else { break }
+                    if let failure {
+                        errors.append(jobs[i].name + " · " + failure)
+                    } else {
+                        done += 1
+                        if warning { warnings += 1 }
+                        result = paths[i]
+                    }
+                    busy = "已处理 \(done+errors.count) / \(jobs.count) 份 · 共 \(total) 页"
+                }
+            }
+            if !Task.isCancelled && done == jobs.count {
+                if mode != .split { logExport(done) }
+                result = paths.last
+                if let result {
+                    if prefs.postExport == 1 { NSWorkspace.shared.activateFileViewerSelecting([result]) }
+                    if prefs.postExport == 2 { NSWorkspace.shared.open(result) }
+                }
+            }
+            notice =
+                (Task.isCancelled ? "已停止，" : "") + "已导出 \(done) 份 PDF"
+                + (warnings > 0 ? "，\(warnings) 份含修复警告，请检查。" : "")
+            if !errors.isEmpty { notice += "\n" + errors.joined(separator: "\n") }
         }
     }
 }

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
-zip="$PWD/dist/PDF Studio-$version-arm64.zip"
+dmg="$PWD/dist/PDF-Studio-$version-arm64.dmg"
 work=$(mktemp -d /private/tmp/PDFStudio.XXXXXXXX)
 if [[ ${1:-} == --source ]]; then
   contents="$PWD/build"
@@ -10,7 +10,19 @@ if [[ ${1:-} == --source ]]; then
   cp Resources/山海手记.pdf "$work/source.pdf"
 else
   echo "Isolated copy: $work"
-  /usr/bin/ditto -x -k "$zip" "$work"
+  mount="$work/image"
+  mkdir "$mount"
+  hdiutil verify "$dmg" >/dev/null
+  hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg" >/dev/null
+  trap 'hdiutil detach "$mount" >/dev/null' EXIT
+  test "$(readlink "$mount/Applications")" = /Applications
+  test -s "$mount/.DS_Store"
+  /usr/bin/ditto "$mount/PDF Studio.app" "$work/PDF Studio.app"
+  hdiutil detach "$mount" >/dev/null
+  trap - EXIT
+  diff -qr "dist/PDF Studio.app/Contents" "$work/PDF Studio.app/Contents"
+  echo "PASS: read-only DMG mount, Applications alias, copy, detach and bundle comparison"
+  xcrun swift -module-cache-path build/modules Tests/Launch.swift "$work"
   contents="$work/PDF Studio.app/Contents"
   /usr/bin/codesign --verify --deep --strict --verbose=2 "$work/PDF Studio.app"
   bins=("$contents"/MacOS/*)

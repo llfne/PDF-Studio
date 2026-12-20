@@ -2,17 +2,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/modules
-swiftc -module-cache-path build/modules Sources/{Geometry,NotePaper,Recovery,History,Document,Studio,Media,Preview,Exchange}.swift Tests/GeometryTests.swift -o build/unit
+: >build/passed.sha256
+swiftc -module-cache-path build/modules Sources/{Geometry,WorkspaceOptions,NotePaper,Recovery,History,Document,Studio,Media,Preview,Exchange}.swift Tests/GeometryTests.swift -o build/unit
 build/unit
 # Test the working tree, never the engines from a previous release.
 bash engine.sh
 bash font-engine.sh
 bash compile.sh
+bash Tests/build-state.sh >build/testing.sha256
 "${PYTHON:-python3}" Tests/engine.py build/PDFEngine
 "${PYTHON:-python3}" Tests/complex.py build/PDFEngine
 "${PYTHON:-python3}" Tests/volume.py build/PDFEngine
 "${PYTHON:-python3}" Tests/advanced.py build/PDFEngine
-swiftc -module-cache-path build/modules Sources/{Geometry,NotePaper,Recovery,Document,Exchange,Media,Preview,Studio,History}.swift Tests/PreviewTests.swift -o build/previewtest
+swiftc -module-cache-path build/modules Sources/{Geometry,WorkspaceOptions,NotePaper,Recovery,Document,Exchange,Media,Preview,Studio,History}.swift Tests/PreviewTests.swift -o build/previewtest
 build/previewtest
 
 bash Tests/features.sh | tee build/features.log
@@ -20,3 +22,5 @@ bash Tests/features.sh | tee build/features.log
 bash Tests/workspace.sh
 bash Tests/views.sh
 bash Tests/standalone.sh --source
+bash Tests/build-state.sh | cmp - build/testing.sha256
+cp build/testing.sha256 build/passed.sha256

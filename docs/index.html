@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PDF Studio 1.5 · 给讲义加一栏笔记纸</title>
-<meta name="description" content="Apple 芯片 Mac 上的离线 PDF 工作站。试试点阵、方格、横线与六种纸张质感，再整理页面、识别扫描件、做批注或批量导出。">
+<title>PDF Studio 1.6 · 给讲义加一栏笔记纸</title>
+<meta name="description" content="Apple 芯片 Mac 上的离线 PDF 工作站。拖动四边，搭配 13 种纸样和 14 种材质，再整理页面、识别扫描件、做批注或批量导出。">
 <meta property="og:image" content="https://llfne.github.io/PDF-Studio/workspace.png">
 <link rel="icon" href="icon.png">
 <style>
 *{box-sizing:border-box}
-:root{--navy:#18354c;--teal:#0c746b;--line:#d8deda;--muted:#516670;--cream:#faf9f4}
+:root{--navy:#18354c;--accent:#145dd8;--line:#d9dfea;--muted:#516670;--cream:#f9faff}
 body{margin:0;color:var(--navy);background:var(--cream);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-a{color:inherit;text-decoration:none}a:hover{color:var(--teal);text-decoration:underline;text-underline-offset:5px}
+a{color:inherit;text-decoration:none}a:hover{color:var(--accent);text-decoration:underline;text-underline-offset:5px}
 nav,main,footer{width:min(1160px,90%);margin:auto}
 nav,footer,.brand,.links,.actions,.row,.tools,.tabs{display:flex;align-items:center;gap:22px}
 nav,footer,.row,.tools{justify-content:space-between}
@@ -19,15 +19,15 @@ nav{min-height:82px;border-bottom:1px solid var(--line);font-size:14px}
 .brand{gap:9px;font-size:21px;font-weight:720;letter-spacing:-.7px}
 .brand img{width:43px}
 .hero{display:grid;grid-template-columns:0.92fr 1.08fr;gap:5%;align-items:center;padding:44px 0 56px}
-.eyebrow{font:600 12px/1.6 ui-monospace,Menlo,monospace;color:var(--teal);letter-spacing:1.9px}
+.eyebrow{font:600 12px/1.6 ui-monospace,Menlo,monospace;color:var(--accent);letter-spacing:1.9px}
 .eyebrow:before{content:"";display:inline-block;background:#ed9361;width:8px;height:8px;border-radius:50%;margin-right:10px}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,5vw,74px);letter-spacing:-.05em;line-height:1.21;margin:22px 0}
-em{font-style:normal;color:var(--teal)}.intro p{font-size:18px;max-width:25em;line-height:1.95}
+em{font-style:normal;color:var(--accent)}.intro p{font-size:18px;max-width:25em;line-height:1.95}
 p{color:var(--muted)}.actions{margin:32px 0 16px;flex-wrap:wrap;font-size:15px;font-weight:600}
-.primary{background:var(--teal);color:white;padding:13px 24px;border-radius:12px;box-shadow:0 5px 16px #17443a15}
-.primary:hover{background:#085d57;color:white;text-decoration:none}
+.primary{background:var(--accent);color:white;padding:13px 24px;border-radius:12px;box-shadow:0 5px 16px #17443a15}
+.primary:hover{background:#1549ad;color:white;text-decoration:none}
 small{color:var(--muted);font-size:13px;display:block}
-.demo{min-width:0;padding:20px 24px 22px;border-radius:24px;background:#e5ece6;border:1px solid #dce4dc}
+.demo{min-width:0;padding:20px 24px 22px;border-radius:24px;background:#eaf1ff;border:1px solid #dbe5f5}
 .row{font-size:12px;font-weight:600;letter-spacing:.05em}
 #size{font:12px ui-monospace,Menlo,monospace}
 .stage{display:flex;align-items:center;justify-content:center;padding:18px 0 20px}
@@ -37,19 +37,19 @@ small{color:var(--muted);font-size:13px;display:block}
 #grain{position:absolute;inset:0;width:100%;height:100%;opacity:.13;mix-blend-mode:multiply}
 .controls{background:#fffffff2;border-radius:15px;padding:14px 16px;display:grid;gap:12px;font-size:13px}
 .tools{gap:10px;flex-wrap:wrap}
-.tabs{gap:4px;flex-wrap:wrap}button,select,input{accent-color:var(--teal);cursor:pointer;color:inherit;font:inherit}
+.tabs{gap:4px;flex-wrap:wrap}button,select,input{accent-color:var(--accent);cursor:pointer;color:inherit;font:inherit}
 button{border:none;background:transparent;padding:4px 9px;border-radius:7px}
-button:hover{background:#ecf3ef}button[aria-pressed=true]{color:white;background:var(--teal)}
+button:hover{background:#eff4ff}button[aria-pressed=true]{color:white;background:var(--accent)}
 select{border:1px solid var(--line);border-radius:7px;background:white;padding:5px}
 label{display:flex;align-items:center;gap:8px}input[type=range]{flex:1;min-width:40px;width:80px;height:15px}output{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
 input[type=color]{width:34px;height:25px;background:none;padding:0;border:0}
 .section{padding:72px 0;border-top:1px solid var(--line)}
 h2{font-size:clamp(28px,4vw,46px);line-height:1.28;letter-spacing:-.045em;margin:12px 0 20px}
-.frame{margin-top:36px;padding:4%;border-radius:22px;background:linear-gradient(125deg,#174660,#347673 65%,#a4c2ae)}
+.frame{margin-top:36px;padding:4%;border-radius:22px;background:linear-gradient(125deg,#24447c,#5885d7 65%,#b7d1ff)}
 .frame img{width:100%;display:block;border-radius:11px;box-shadow:0 16px 48px #09243750}
 .work{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;margin-top:42px}
-article{border-top:2px solid #a2bbb3;padding-top:22px}
-article b{font:italic 28px Georgia,serif;color:var(--teal)}
+article{border-top:2px solid #a7bfe6;padding-top:22px}
+article b{font:italic 28px Georgia,serif;color:var(--accent)}
 h3{font-size:22px;margin:12px 0 8px}
 details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;font-weight:600}details p{padding:10px 0}
 footer{padding:28px 0 44px;flex-wrap:wrap;font-size:14px}
@@ -61,15 +61,15 @@ footer{padding:28px 0 44px;flex-wrap:wrap;font-size:14px}
 <nav><a class="brand" href="./"><img src="icon.png" alt="">PDF Studio</a><div class="links"><a href="#features">工作区</a><a href="https://github.com/llfne/PDF-Studio/blob/main/GUIDE.md">使用指南</a><a href="https://github.com/llfne/PDF-Studio">GitHub ↗</a></div></nav>
 <main>
 <section class="hero">
-<div class="intro"><div class="eyebrow">PDF STUDIO / 1.5.0</div>
+<div class="intro"><div class="eyebrow">PDF STUDIO / 1.6.0</div>
 <h1>给每一页讲义<br>留一栏<em>笔记纸。</em></h1>
-<p>选好方向，拖出宽度，再挑一种喜欢的纸。原文仍可搜索，插图依然清晰。整理、批注和批量导出都在 Mac 上完成。</p>
-<div class="actions"><a class="primary" href="https://github.com/llfne/PDF-Studio/releases/download/v1.5.0/PDF-Studio-1.5.0-arm64.zip">↓ 下载 Mac 版</a><a href="notebook.pdf">查看方格纸样本 ↗</a></div>
+<p>直接拖动四边，给右侧加点阵、底部加横线。13 种纸样，14 种材质，原始与成品尺寸一起看。</p>
+<div class="actions"><a class="primary" href="https://github.com/llfne/PDF-Studio/releases/download/v1.6.0/PDF-Studio-1.6.0-arm64.dmg">↓ 下载 Mac 版 DMG</a><a href="notebook.pdf">查看方格纸样本 ↗</a></div>
 <small>Apple 芯片 · macOS 13+ · 本地签名测试版</small>
 <small>尚未经过 Apple 公证，首次打开可能受阻。<a href="#install">查看安装说明</a></small>
 </div>
 <div class="demo">
-<div class="row"><span>试一试 · 纸张设计</span><output id="size">290 × 297 mm</output></div>
+<div class="row"><span>试一试 · 右侧笔记栏</span><output id="size">290 × 297 mm</output></div>
 <div class="stage"><div id="paper"><img src="stillwater.png" alt="山海手记第一张，湖面上方一轮橙色落日"><div id="pad"><canvas id="grain" aria-hidden="true"></canvas></div></div></div>
 <div class="controls">
 <div class="tools"><div class="tabs" aria-label="纸样"><button>空白</button><button>点阵</button><button aria-pressed="true">方格</button><button>横线</button><button>十字</button></div>
@@ -81,24 +81,24 @@ footer{padding:28px 0 44px;flex-wrap:wrap;font-size:14px}
 </div>
 </section>
 <section class="section" id="features"><div class="eyebrow">01 / WORKSPACE</div><h2>打开文稿，直接看成品。</h2>
-<p>常用工具在左侧，纸张设置在右侧。切换「原稿」和「成品」检查边缘，满意后再导出。<a href="original.pdf">查看原稿 ↗</a></p>
-<div class="frame"><img src="workspace.png" alt="PDF Studio 编辑器，右侧扩展 80 毫米的棉纸方格栏" loading="lazy"></div>
+<p>拖动边缘的蓝点或输入准确尺寸。按住空格看调整前的页面，滑动分界线检查成品。<a href="original.pdf">查看原稿 ↗</a></p>
+<div class="frame"><img src="workspace.png" alt="PDF Studio 1.6 的分区纸样与尺寸对照" loading="lazy"></div>
 </section>
 <section class="section"><div class="eyebrow">02 / LOCAL TOOLS</div><h2>从扫描书到课堂笔记。</h2>
 <div class="work">
 <article><b>01</b><h3>整理扫描书</h3><p>切开跨页，检测黑边与歪斜。空白页和重复页先列出来，由你决定去留。用本机 OCR 识别，再逐行校对。</p></article>
 <article><b>02</b><h3>边读边写</h3><p>在双页视图里通读，在页面上画高亮、写批注或手写签名。需要分享时，可以把批注固定在纸面上。</p></article>
-<article><b>03</b><h3>一批文稿一起处理</h3><p>把裁边、识别、加笔记栏和压缩串起来。另存副本，保留原稿。失败的文件可单独重试。</p></article>
+<article><b>03</b><h3>拼版和批量处理</h3><p>把多张幻灯片排成讲义，或排成双面印刷的小册子。多份文稿可用不同边距和纸张设置。</p></article>
 </div></section>
 <section class="section" id="install"><div class="eyebrow">03 / GET STARTED</div><h2>安装与使用</h2>
-<details open><summary>我的 Mac 能运行吗？</summary><p>支持 Apple 芯片，最低部署目标 macOS 13，尚未在 macOS 13 实机验证。解压 ZIP，将整个 PDF Studio.app 放入「应用程序」。此测试版仅有本地签名，未经过 Apple 公证。请核对 <a href="https://github.com/llfne/PDF-Studio/releases/tag/v1.5.0">发布页</a> 的文件校验值。</p></details>
-<details><summary>文件会上传吗？</summary><p>应用在本机处理 PDF，不需要注册。这里的网页演示只使用内置示例，实际导出以应用为准。</p></details>
+<details open><summary>我的 Mac 能运行吗？</summary><p>支持 Apple 芯片，最低部署目标 macOS 13，尚未在 macOS 13 实机验证。打开 DMG，把 PDF Studio.app 拖到右侧「应用程序」，再推出磁盘映像。此测试版仅有本地签名，未经过 Apple 公证。请核对 <a href="https://github.com/llfne/PDF-Studio/releases/tag/v1.6.0">发布页</a> 的文件校验值。</p></details>
+<details><summary>文件会上传吗？</summary><p>应用在本机处理 PDF，不需要注册。网页演示仅展示右侧留白、5 款常用纸样和 6 种材质，完整分区与导出在应用中完成。</p></details>
 <details><summary>裁掉的内容会永久消失吗？</summary><p>裁切和双页切分仅改变可见范围。请使用「阅读与批注 → 涂销」框选敏感内容。涂销会把整份文件重建为图像，丢失原文字、链接和批注，请单独保存并仔细复核。</p></details>
 </section></main>
-<footer><span>PDF Studio · 1.5.0</span><a href="https://github.com/llfne/PDF-Studio/issues">反馈问题 ↗</a></footer>
+<footer><span>PDF Studio · 1.6.0</span><a href="https://github.com/llfne/PDF-Studio/issues">反馈问题 ↗</a></footer>
 <script>
 const el=id=>document.getElementById(id), tabs=[...document.querySelectorAll('.tabs button')], palette=['#ffffff','#fff9e9','#dfbb86','#e5c6a8','#e2e8d9','#e4f2fb'];
-let style=2;
+let style=2, customBase=false;
 function draw(){
  const margin=+el('margin').value,gap=+el('gap').value,paper=el('paper'),pad=el('pad'),material=el('stock').selectedIndex;
  el('width').value=margin+' mm';el('pitch').value=gap+' mm';el('size').value=(210+margin)+' × 297 mm';
@@ -123,8 +123,9 @@ function draw(){
 function choose(i){style=i;tabs.forEach((t,j)=>t.setAttribute('aria-pressed',String(i===j)));el('gap').disabled=i===0;draw()}
 tabs.forEach((t,i)=>t.onclick=()=>choose(i));
 for(const id of ['margin','gap','base','ink'])el(id).oninput=draw;
-el('stock').onchange=()=>{el('base').value=palette[el('stock').selectedIndex];draw()};
-el('reset').onclick=()=>{el('margin').value=80;el('gap').value=6;el('base').value=palette[1];el('ink').value='#587786';el('stock').selectedIndex=1;choose(2)};
+el('base').oninput=()=>{customBase=true;draw()};
+el('stock').onchange=()=>{if(!customBase)el('base').value=palette[el('stock').selectedIndex];draw()};
+el('reset').onclick=()=>{customBase=false;el('margin').value=80;el('gap').value=6;el('base').value=palette[1];el('ink').value='#587786';el('stock').selectedIndex=1;choose(2)};
 choose(2);
 </script>
 </body></html>

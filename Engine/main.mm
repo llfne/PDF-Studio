@@ -254,6 +254,21 @@ static NSDictionary *run(NSDictionary *request) {
         optimizePhotos(*pdf, opt[@"photos"]);
     if (opt)
         applyTools(*pdf, opt);
+    if ([opt[@"omitMarks"] boolValue]) pdf->getRoot().removeKey("/Outlines");
+    if ([opt[@"omitNotes"] boolValue] || [opt[@"omitLinks"] boolValue]) {
+        for (auto page : pages) {
+            auto list = page.getKey("/Annots");
+            if (!list.isArray()) continue;
+            auto kept = Obj::newArray();
+            for (auto a : list.getArrayAsVector()) {
+                auto subtype = a.getKey("/Subtype");
+                bool link = subtype.isNameAndEquals("/Link");
+                if (subtype.isNameAndEquals("/Widget") ||
+                    ![opt[link ? @"omitLinks":@"omitNotes"] boolValue]) kept.appendItem(a);
+            }
+            page.replaceKey("/Annots", kept);
+        }
+    }
     if (opt[@"deskew"]) {
         NSArray *changes = opt[@"deskew"];
         if (changes.count != pages.size())

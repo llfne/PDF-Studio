@@ -1,7 +1,8 @@
 import Foundation
 
 func decimal(_ value: Double, _ places: Int = 2) -> String {
-    String(format: "%.*f", places, value).replacingOccurrences(
+    if places == 0 { return String(format: "%.0f", value) }
+    return String(format: "%.*f", places, value).replacingOccurrences(
         of: "\\.?0+$", with: "", options: .regularExpression)
 }
 
@@ -10,7 +11,7 @@ struct Margins: Equatable {
     var zero: Bool { self == Margins() }
 }
 
-struct PageSpec: Decodable, Equatable {
+struct PageSpec: Codable, Equatable {
     let x, y, w, h: Double
     let rotation: Int
     let unit: Double
@@ -52,6 +53,8 @@ struct Recipe: Codable, Equatable {
         return n
     }
     func compile() throws -> Rule {
+        guard edges.count == 4 else { throw Problem("需要四个边距") }
+        try note?.validate()
         let v = edges.compactMap(Self.parse)
         guard v.count == 4 else { throw Problem("请为四边输入有效数字") }
         var selection = [ClosedRange<Int>]()

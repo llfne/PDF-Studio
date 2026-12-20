@@ -89,6 +89,140 @@ final class PaperCanvas: NSView {
     var reported: Int?
     var report: ((Int, UUID) -> Void)?
     var pinch: ((CGFloat) -> Void)?
+    var options = Preferences()
+    var position = 0.5
+    var epoch = 0
+    weak var studio: Studio?
+    private var drag: (side: Int, index: Int, start: CGPoint, initial: Double, scale: Double)?
+    private var indicator: String?
+    func configure(_ prefs: Preferences, _ epoch: Int, _ split: Double) {
+        if prefs != options || split != position || self.epoch != epoch {
+            if self.epoch != epoch || prefs.quality != options.quality || prefs.economical != options.economical {
+                cache.removeAllObjects()
+                pending.values.forEach { $0.cancel() }
+                pending.removeAll()
+            }
+            options = prefs
+            position = split
+            self.epoch = epoch
+            cache.totalCostLimit = (prefs.economical ? 48 : prefs.cacheMB) * 1024 * 1024
+            scrolled()
+            needsDisplay = true
+        }
+    }
+    override func mouseDown(with event: NSEvent) {
+        guard !sheets.isEmpty, let f = renderer?.source, let studio, studio.busy.isEmpty else { return }
+        let pt = convert(event.locationInWindow, from: nil)
+        let index = first(pt.y)
+        let b = sheets[index].final
+        if mode == .compare {
+            drag = (4, index, pt, 0, 1)
+            mouseDragged(with: event)
+            return
+        }
+        guard mode == .guides, let r = try? recipe.compile(), r.paper == nil, r.matches(index + 1),
+            b.insetBy(dx: -12, dy: -12).contains(pt)
+        else { return }
+        let edges = [abs(pt.x - b.minX), abs(pt.y - b.minY), abs(pt.x - b.maxX), abs(pt.y - b.maxY)]
+        guard let edge = edges.indices.min(by: { edges[$0] < edges[$1] }), edges[edge] <= 11 else { return }
+        let p = f.pages[index]
+        let m = r.margins(p, index + 1)
+        let start = [m.left, m.top, m.right, m.bottom][edge]
+        drag = (edge, index, event.locationInWindow, start, sheets[index].original.width / p.width)
+        studio.editingSlider(true)
+    }
+    override func mouseDragged(with event: NSEvent) {
+        guard let d = drag, let studio, sheets.indices.contains(d.index) else { return }
+        if d.side == 4 {
+            let b = sheets[d.index].area
+            studio.comparePosition = max(
+                0, min(1, (convert(event.locationInWindow, from: nil).x - b.minX) / b.width))
+            return
+        }
+        let dx = event.locationInWindow.x - d.start.x
+        let dy = event.locationInWindow.y - d.start.y
+        let n = d.initial + [-dx, dy, dx, -dy][d.side] / d.scale
+        let snap = options.sticky && !event.modifierFlags.contains(.option)
+        let mm = snap ? n.rounded() : (n * 10).rounded() / 10
+        indicator =
+            ["左", "上", "右", "下"][d.side] + "  " + decimal(mm / options.unit.divisor, options.decimals) + " "
+            + options.unit.rawValue
+        studio.dragEdge(index: d.side, page: d.index, millimetres: mm, all: event.modifierFlags.contains(.shift))
+        needsDisplay = true
+    }
+    override func mouseUp(with event: NSEvent) {
+        if let d = drag, d.side != 4 { studio?.editingSlider(false) }
+        drag = nil
+        indicator = nil
+        needsDisplay = true
+    }
+    override func resetCursorRects() {
+        guard mode == .guides, recipe.paper == nil else { return }
+        for s in sheets where s.area.intersects(visibleRect) {
+            for x in [s.final.minX, s.final.maxX] {
+                addCursorRect(
+                    CGRect(x: x - 6, y: s.final.minY, width: 12, height: s.final.height), cursor: .resizeLeftRight)
+            }
+            for y in [s.final.minY, s.final.maxY] {
+                addCursorRect(
+                    CGRect(x: s.final.minX, y: y - 6, width: s.final.width, height: 12), cursor: .resizeUpDown)
+            }
+        }
+    }
+    private func controls(_ c: CGContext, _ s: Sheet, _ i: Int) {
+        let b = s.final
+        let accent = NSColor(options.tint).cgColor
+        if mode == .guides, recipe.paper == nil, let rule = try? recipe.compile(), rule.matches(i + 1) {
+            c.setFillColor(accent)
+            for p in [
+                CGPoint(x: b.midX, y: b.minY), CGPoint(x: b.midX, y: b.maxY), CGPoint(x: b.minX, y: b.midY),
+                CGPoint(x: b.maxX, y: b.midY),
+            ] {
+                c.fillEllipse(in: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8))
+            }
+            if let indicator, drag?.index == i {
+                let rect = CGRect(x: b.midX - 47, y: b.midY - 14, width: 94, height: 28)
+                NSColor.black.withAlphaComponent(0.82).setFill()
+                NSBezierPath(roundedRect: rect, xRadius: 7, yRadius: 7).fill()
+                (indicator as NSString).draw(
+                    at: CGPoint(x: rect.minX + 10, y: rect.minY + 6),
+                    withAttributes: [.foregroundColor: NSColor.white])
+            }
+            if options.ruler, let spec = renderer?.source.pages[i] {
+                let scale = s.original.width / spec.width
+                let step = max(10, ceil(32 / scale / 10) * 10)
+                c.setStrokeColor(NSColor.secondaryLabelColor.cgColor)
+                c.setLineWidth(1)
+                for t in stride(from: 0.0, to: b.width / scale, by: step) {
+                    let x = b.minX + t * scale
+                    c.move(to: CGPoint(x: x, y: b.minY - 6))
+                    c.addLine(to: CGPoint(x: x, y: b.minY - 2))
+                    (decimal(t, 0) as NSString).draw(
+                        at: CGPoint(x: x - 3, y: b.minY - 20),
+                        withAttributes: [
+                            .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.secondaryLabelColor,
+                        ])
+                }
+                for t in stride(from: 0.0, to: b.height / scale, by: step) {
+                    let y = b.minY + t * scale
+                    c.move(to: CGPoint(x: b.minX - 7, y: y))
+                    c.addLine(to: CGPoint(x: b.minX - 2, y: y))
+                    (decimal(t, 0) as NSString).draw(
+                        at: CGPoint(x: b.minX - 26, y: y - 6),
+                        withAttributes: [
+                            .font: NSFont.systemFont(ofSize: 9), .foregroundColor: NSColor.secondaryLabelColor,
+                        ])
+                }
+                c.strokePath()
+            }
+        }
+        if mode == .compare {
+            let x = s.area.minX + s.area.width * position
+            c.setFillColor(accent)
+            c.fill(CGRect(x: x - 1, y: s.area.minY, width: 2, height: s.area.height))
+            c.fillEllipse(in: CGRect(x: x - 6, y: s.area.midY - 6, width: 12, height: 12))
+        }
+    }
     override func magnify(with event: NSEvent) { pinch?(event.magnification) }
     func attach(_ scroll: NSScrollView) {
         cache.totalCostLimit = 156 * 1024 * 1024
@@ -195,6 +329,7 @@ final class PaperCanvas: NSView {
                 x: max(0, min(frame.width - size.width, left)), y: max(0, min(frame.height - size.height, top))))
         scroll.reflectScrolledClipView(scroll.contentView)
         changing = false
+        window?.invalidateCursorRects(for: self)
         needsDisplay = true
         scrolled()
     }
@@ -224,7 +359,8 @@ final class PaperCanvas: NSView {
         for i in Array(pending.keys) where !range.contains(i) { pending.removeValue(forKey: i)?.cancel() }
         for i in range.sorted(by: { abs($0 - visibleIndex) < abs($1 - visibleIndex) }) {
             let b = sheets[i].original
-            let limit = i == visibleIndex ? 4096.0 : (sheets[i].area.intersects(rect) ? 2560.0 : 1280.0)
+            let cap = options.economical ? 1536.0 : [2048.0, 4096.0, 6144.0][options.quality]
+            let limit = i == visibleIndex ? cap : min(cap, sheets[i].area.intersects(rect) ? 2560.0 : 1280.0)
             let pixels = Int(
                 min(
                     limit,
@@ -248,7 +384,7 @@ final class PaperCanvas: NSView {
                         self.failed.insert(i)
                     }
                     self.setNeedsDisplay(self.sheets[i].area)
-                    if i == self.visibleIndex && pixels < 4096 && image != nil { self.scrolled() }
+                    if i == self.visibleIndex && pixels < Int(cap) && image != nil { self.scrolled() }
                 }
             }
             pending[i] = operation
@@ -260,11 +396,17 @@ final class PaperCanvas: NSView {
         for i in first(dirtyRect.minY - 16)...first(dirtyRect.maxY + 16) {
             let s = sheets[i]
             c.saveGState()
-            c.setShadow(
-                offset: CGSize(width: 0, height: -2), blur: 10,
-                color: NSColor.black.withAlphaComponent(0.18).cgColor)
+            if options.shadow {
+                c.setShadow(
+                    offset: CGSize(width: 0, height: -2), blur: 10,
+                    color: NSColor.black.withAlphaComponent(0.18).cgColor)
+            }
             c.setFillColor(NSColor.white.cgColor)
             c.fill(s.area)
+            if options.outline {
+                c.setStrokeColor(NSColor.separatorColor.cgColor)
+                c.stroke(s.area)
+            }
             c.restoreGState()
             c.saveGState()
             c.clip(to: s.area)
@@ -280,6 +422,35 @@ final class PaperCanvas: NSView {
                 (text as NSString).draw(
                     at: NSPoint(x: s.area.midX - 35, y: s.area.midY),
                     withAttributes: [.foregroundColor: NSColor.gray])
+            }
+            if mode == .compare {
+                let divider = s.area.width * position
+                c.saveGState()
+                for (clip, keep) in [
+                    (CGRect(x: s.area.minX, y: s.area.minY, width: divider, height: s.area.height), s.original),
+                    (
+                        CGRect(
+                            x: s.area.minX + divider, y: s.area.minY, width: s.area.width - divider,
+                            height: s.area.height), s.final
+                    ),
+                ] {
+                    c.saveGState()
+                    c.clip(to: clip)
+                    c.setFillColor(NSColor(options.background).cgColor)
+                    c.addRect(s.area)
+                    c.addRect(keep)
+                    c.fillPath(using: .evenOdd)
+                    c.restoreGState()
+                }
+                c.restoreGState()
+                c.clip(
+                    to: CGRect(
+                        x: s.area.minX + divider, y: s.area.minY, width: s.area.width - divider,
+                        height: s.area.height))
+                c.addRect(s.final)
+                c.addRect(s.original.intersection(s.final))
+                c.setFillColor(NSColor.white.cgColor)
+                c.fillPath(using: .evenOdd)
             }
             if mode != .original, let note = recipe.note, note.active, let p = renderer?.source.pages[i],
                 s.original != s.final
@@ -303,10 +474,10 @@ final class PaperCanvas: NSView {
                     c.fillPath(using: .evenOdd)
                 }
                 if recipe.note?.active != true {
-                    shade(s.final, s.original, NSColor.systemTeal.withAlphaComponent(0.1))
+                    shade(s.final, s.original, NSColor(options.tint).withAlphaComponent(0.1))
                 }
                 shade(s.original, s.final, NSColor.systemRed.withAlphaComponent(0.30))
-                c.setStrokeColor(NSColor.systemBlue.cgColor)
+                c.setStrokeColor(NSColor(options.tint).cgColor)
                 c.setLineWidth(2)
                 c.stroke(s.final.insetBy(dx: 0.6, dy: 0.6))
                 c.setLineDash(phase: 0, lengths: [5, 4])
@@ -315,12 +486,16 @@ final class PaperCanvas: NSView {
                 c.stroke(s.original)
             }
             c.restoreGState()
+            c.saveGState()
+            controls(c, s, i)
+            c.restoreGState()
         }
     }
 }
 struct Preview: NSViewRepresentable {
     @ObservedObject var model: Studio
     let source: Source
+    var reference = false
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSScrollView()
         scroll.drawsBackground = false
@@ -330,11 +505,14 @@ struct Preview: NSViewRepresentable {
         let canvas = PaperCanvas()
         scroll.documentView = canvas
         canvas.attach(scroll)
-        canvas.report = { [weak model, weak canvas] index, id in
+        canvas.studio = model
+        if !reference {
+            canvas.report = { [weak model, weak canvas] index, id in
 
-            DispatchQueue.main.async { [weak canvas] in
-                if canvas?.reported == index && model?.selected == id && model?.page != index {
-                    model?.page = index
+                DispatchQueue.main.async { [weak canvas] in
+                    if canvas?.reported == index && model?.selected == id && model?.page != index {
+                        model?.page = index
+                    }
                 }
             }
         }
@@ -342,7 +520,13 @@ struct Preview: NSViewRepresentable {
         return scroll
     }
     func updateNSView(_ scroll: NSScrollView, context: Context) {
-        (scroll.documentView as? PaperCanvas)?.refresh(
-            source, model.recipe, model.viewMode, model.zoom, model.fitWidth, model.jump)
+        guard let canvas = scroll.documentView as? PaperCanvas else { return }
+        canvas.configure(model.prefs, model.cacheEpoch, model.comparePosition)
+        let mode: ViewMode =
+            reference || model.peeking
+            ? .original : (model.viewMode == .compare && model.sideBySide ? .final : model.viewMode)
+        var jump = model.jump
+        if reference { jump = Jump(index: model.number) }
+        canvas.refresh(source, model.recipe, mode, model.zoom, model.fitWidth, jump)
     }
 }

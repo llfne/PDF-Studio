@@ -160,37 +160,6 @@ extension Source {
     }
 }
 
-// Renderer uses 8-bit RGBX on white. Keep even isolated coloured pixels and a
-// one-pixel guard around the detected extent; pure white pages remain untouched.
-func inkBounds(_ image: CGImage, _ spec: PageSpec) throws -> CGRect? {
-    guard image.bitsPerPixel == 32, let data = image.dataProvider?.data,
-        let bytes = CFDataGetBytePtr(data), CFDataGetLength(data) >= image.bytesPerRow * image.height
-    else {
-        throw Problem("无法分析白边")
-    }
-    let w = image.width
-    let h = image.height
-    var x0 = w
-    var y0 = h
-    var x1 = -1
-    var y1 = -1
-    for y in 0..<h {
-        let row = bytes.advanced(by: y * image.bytesPerRow)
-        for x in 0..<w where min(row[4 * x], row[4 * x + 1], row[4 * x + 2]) < 248 {
-            x0 = min(x0, x)
-            x1 = max(x1, x)
-            y0 = min(y0, y)
-            y1 = y
-        }
-    }
-    guard x1 >= 0 else { return nil }
-    let sx = spec.width / Double(w)
-    let sy = spec.height / Double(h)
-    return CGRect(
-        x: Double(x0 - 1) * sx, y: Double(y0 - 1) * sy, width: Double(x1 - x0 + 3) * sx,
-        height: Double(y1 - y0 + 3) * sy)
-}
-
 struct Compression {
     var level = 0
     var megabytes = "5"
