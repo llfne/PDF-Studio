@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PDF Studio · 在 Mac 上给 PDF 留出笔记空间</title>
-  <meta name="description" content="给 PDF 讲义加一栏笔记纸，也能导入 Word 和 PPT、整理页面、识别扫描件。下载 Apple 芯片 Mac 版 PDF Studio 1.8.0，查看 MCP 智能体接入指南。">
-  <meta name="theme-color" content="#f8f9fd">
+  <title>PDF Studio · 在 Mac、iPad 和 iPhone 上给 PDF 加一栏笔记纸</title>
+  <meta name="description" content="下载 PDF Studio 2.0.0。在 Mac、iPad 和 iPhone 上为讲义扩边、整理页面、导入 Word 和 PPT，支持 iPad 手写和 Mac 智能体 MCP 接入。">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:title" content="PDF Studio · 给 PDF 留出写笔记的空间">
-  <meta property="og:description" content="在 Mac 上为讲义扩边、整理书页和识别扫描件。1.8.0 新增 MCP 智能体控制和 Office 导入。">
+  <meta property="og:description" content="给课件留出随手写的空间。试试互动笔记纸，下载 Mac、iPad 和 iPhone 版。">
   <meta property="og:image" content="https://llfne.github.io/PDF-Studio/cover.png">
   <meta property="og:url" content="https://llfne.github.io/PDF-Studio/">
   <meta name="twitter:card" content="summary_large_image">
@@ -19,39 +19,77 @@
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
   <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
-  <symbol id="mac" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M17.05 12.54c-.03-2.78 2.27-4.13 2.37-4.2a5.12 5.12 0 0 0-4.06-2.19c-1.7-.17-3.34 1-4.2 1-.9 0-2.25-.99-3.7-.96-1.91.03-3.7 1.14-4.68 2.85-2.03 3.52-.52 8.7 1.43 11.55.98 1.39 2.12 2.94 3.61 2.88 1.45-.06 2-.93 3.74-.93s2.23.93 3.75.9c1.56-.03 2.54-1.4 3.49-2.8a11.5 11.5 0 0 0 1.6-3.24c-.04-.02-3.32-1.28-3.35-4.86ZM14.3 4.35A5.03 5.03 0 0 0 15.46.7a5.17 5.17 0 0 0-3.35 1.73 4.8 4.8 0 0 0-1.19 3.52c1.26.09 2.55-.64 3.38-1.6Z"/></symbol>
+  <symbol id="mac" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="1.5"/><path d="M4 17H2q0 3 2 3h16q2 0 2-3h-2M12 7v7m-3-3 3 3 3-3"/></symbol>
   <symbol id="gh" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2.18c-3.2.69-3.88-1.36-3.88-1.36-.52-1.33-1.27-1.68-1.27-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.24-1.28-5.24-5.69 0-1.25.44-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.16 1.17a10.9 10.9 0 0 1 5.75 0c2.19-1.48 3.16-1.17 3.16-1.17.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.4-5.25 5.68.41.35.78 1.05.78 2.13v3.2c0 .31.21.67.79.56A11.5 11.5 0 0 0 12 .8"/></symbol>
   <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v9q0 1 2 1"/></symbol>
   <symbol id="zoom" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6M4 14v6h6"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="mobile-icon" viewBox="0 0 24 24"><rect x="2" y="2" width="15" height="20" rx="2.8"/><path d="M8 19h3"/><rect x="13" y="8" width="9" height="14" rx="2.1" fill="white"/><path d="M16.8 19.5h1.4"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7 17 3 4 16Zm10-10 4 4M4 16l4 4"/></symbol>
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 9h10M7 12h10M7 15h7"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="M2 8 12 3l10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
 </svg>
 <header class="wrap">
-  <a class="brand" href="./"><img src="icon.png" width="45" height="45" alt="">PDF Studio</a>
+  <a class="brand" href="./"><img src="icon.png" width="46" height="46" alt="">PDF Studio</a>
   <nav id="nav" aria-label="主要导航">
-    <a href="#features">功能预览</a><a href="#mcp">MCP 接入</a><a href="#install">安装与常见问题</a>
-    <a href="https://github.com/llfne/PDF-Studio/blob/main/GUIDE.md">使用指南 <svg class="external"><use href="#out"/></svg></a>
+    <a href="#paper">试用纸样</a><a href="#mobile">iPad 和 iPhone</a><a href="#features">Mac</a>
+    <a href="#mcp">MCP 接入</a><a href="#install">安装说明</a>
   </nav>
-  <a class="github" href="https://github.com/llfne/PDF-Studio"><svg><use href="#gh"/></svg> GitHub</a>
+  <a class="github" href="https://github.com/llfne/PDF-Studio"><svg><use href="#gh"/></svg> GitHub <span aria-hidden="true">★</span></a>
   <button class="menu" aria-label="导航菜单" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></svg></button>
 </header>
 <main>
-  <section class="hero wrap">
-    <div class="intro">
-      <a class="new" href="#mcp"><b>v1.8.0</b> 现已支持 MCP 智能体控制 <svg><use href="#arrow"/></svg></a>
-      <h1>给 PDF 留出<br><span>写笔记<svg viewBox="0 0 208 16" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C36 5 125-2 205 7Q116 4 64 13" fill="none" stroke="#ff8b51" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></span>的空间。</h1>
-      <p>把 PDF、Word 和 PPT 变成能写笔记的讲义。<br>扩边、排版和文字识别，都在 Mac 上完成。</p>
-      <div class="actions">
-        <a class="primary" href="https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/PDF-Studio-1.8.0-arm64.dmg"><svg><use href="#mac"/></svg>下载 Mac 版</a>
-        <a class="sample" href="notebook.pdf" target="_blank" rel="noopener">查看成品 PDF <svg class="external"><use href="#out"/></svg></a>
+  <section class="hero">
+    <svg class="waves" viewBox="0 0 1440 310" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <path id="ridge" d="M-10 178 C250 60 414 344 706 184 S1025 210 1200 102 Q1340 13 1460 26"/>
+        <g id="contours"><use href="#ridge"/><use href="#ridge" y="8"/><use href="#ridge" y="16"/><use href="#ridge" y="24"/></g>
+      </defs>
+      <use href="#contours"/><use href="#contours" y="32"/><use href="#contours" y="64"/><use href="#contours" y="96"/>
+      <use href="#contours" y="128"/><use href="#contours" y="160"/><use href="#contours" y="192"/><use href="#contours" y="224"/>
+    </svg>
+    <div class="wrap spread">
+      <div class="intro">
+        <a class="new" href="#mobile"><b>2.0.0</b> 新增 iPad 和 iPhone 版 <svg><use href="#arrow"/></svg></a>
+        <h1>给 PDF 留出<br><span>写笔记</span>的空间</h1>
+        <p>给讲义加一栏方格纸，给课件写上旁注。<br>在 Mac、iPad 和 iPhone 上，都能离线完成。</p>
+        <div class="actions">
+          <div>
+            <a class="primary" href="https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-arm64.dmg" aria-describedby="mac-spec"><svg><use href="#mac"/></svg>下载 Mac 版</a>
+            <small id="mac-spec">Apple 芯片 · macOS 13+</small>
+          </div>
+          <div>
+            <a class="secondary" href="https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-iOS-unsigned.ipa" aria-describedby="ios-spec"><svg><use href="#mobile-icon"/></svg>下载通用 IPA</a>
+            <small id="ios-spec">iOS / iPadOS 16+ · <a href="#install">需自行签名</a></small>
+          </div>
+        </div>
       </div>
-      <small>Apple 芯片<span>·</span>macOS 13+<span>·</span>24.4 MB<span>·</span><a href="#install">安装说明</a></small>
+      <div class="devices" role="group" aria-label="点按设备放大查看界面">
+        <button data-zoom class="laptop" aria-label="放大查看 Mac 版页面设计界面">
+          <span class="display"><img src="workspace.png" alt="Mac 版为《山海手记》增加笔记栏" fetchpriority="high" width="2480" height="1632"></span>
+          <span class="hinge"></span>
+        </button>
+        <button data-zoom class="device ipad" aria-label="放大查看 iPad 版页面设计界面"><img src="ipad.png" width="1668" height="2420" alt="iPad 版页面设计界面"></button>
+        <button data-zoom class="device iphone" aria-label="放大查看 iPhone 版页面编辑界面"><img src="iphone.png" width="1206" height="2622" alt="iPhone 版页面编辑界面"></button>
+      </div>
     </div>
-    <div class="demo" id="paper" aria-label="互动试纸">
+  </section>
+  <section class="paper-area wrap" id="paper">
+    <div class="paper-copy">
+      <div class="topic">试用纸样</div>
+      <h2>给这一页加点留白</h2>
+      <p class="lead">选一种纸样，看看原稿旁的笔记栏。点开调节按钮，还能改变留白宽度、线条间距和颜色。</p>
+      <div class="links">
+        <a class="textlink" href="original.pdf" target="_blank" rel="noopener">查看原稿 <svg class="external"><use href="#out"/></svg></a>
+        <a class="textlink" href="notebook.pdf" target="_blank" rel="noopener">查看成品 PDF <svg class="external"><use href="#out"/></svg></a>
+      </div>
+    </div>
+    <div class="demo" role="group" aria-label="互动试纸">
       <div class="scene">
         <div class="sheet">
           <div class="page">
-            <img src="stillwater.png" alt="山海手记原页，日出时分的湖光与层叠的山脊" fetchpriority="high" width="850" height="1203">
+            <img src="stillwater.png" alt="山海手记原页，日出时分的湖光与层叠的山脊" loading="lazy" width="850" height="1203">
             <div class="pad">
               <canvas id="grain" aria-hidden="true"></canvas>
               <svg class="sketch" viewBox="0 0 150 475" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -93,7 +131,7 @@
         </div>
         <button id="options" aria-label="自定义纸样" aria-expanded="false" aria-controls="controls" title="自定义纸样"><svg><use href="#tune"/></svg></button>
         <div id="controls" hidden>
-          <div class="row"><strong>在线试纸</strong><output id="size">290 × 297 mm</output><button id="closeOptions" aria-label="收起纸样设置"><svg><use href="#cross"/></svg></button></div>
+          <div class="row"><strong>试用纸样</strong><output id="size">290 × 297 mm</output><button id="closeOptions" aria-label="收起纸样设置"><svg><use href="#cross"/></svg></button></div>
           <label>右侧留白<input id="margin" type="range" min="0" max="120" value="80"><output id="width" for="margin">80 mm</output></label>
           <label>纸样间距<input id="gap" type="range" min="2" max="18" step=".5" value="6"><output id="pitch" for="gap">6 mm</output></label>
           <div class="row">
@@ -105,35 +143,55 @@
       </div>
     </div>
   </section>
+  <section id="mobile">
+    <div class="wrap mobile-grid">
+      <div>
+        <div class="topic">iPad 和 iPhone</div>
+        <h2>在手边，随时写</h2>
+        <dl>
+          <dt><svg><use href="#pen"/></svg>用 Apple Pencil 写旁注</dt>
+          <dd>在兼容的 iPad 上调好边距和纸样，再用 Apple Pencil 书写。用 iPhone 时，也能直接用手指圈画。</dd>
+          <dt><svg><use href="#layers"/></svg>挑出要分享的几页</dt>
+          <dd>导入 PDF、图片、DOCX 或 PPTX，调整页序。导出整份讲义、选中的几页，或只复制当前页的成品图片。</dd>
+          <dt><svg><use href="#scan"/></svg>复制扫描页里的字</dt>
+          <dd>在「更多」中选「识别本页文字」，用本机 OCR 提取文字，核对后就能复制。</dd>
+        </dl>
+        <a class="textlink" href="#install">查看通用 IPA 安装说明 <svg><use href="#arrow"/></svg></a>
+      </div>
+      <div class="pair" role="group" aria-label="点按设备放大查看界面">
+        <button data-zoom class="device ipad" aria-label="放大查看 iPad 版页面设计界面"><img src="ipad.png" width="1668" height="2420" alt="iPad 版页面设计界面"></button>
+        <button data-zoom class="device iphone" aria-label="放大查看 iPhone 版页面编辑界面"><img src="iphone.png" width="1206" height="2622" alt="iPhone 版页面编辑界面"></button>
+      </div>
+    </div>
+  </section>
   <section class="showcase" id="features">
     <div class="wrap">
-      <div class="topic">工作区</div>
-      <h2>从原稿到成品，在同一个窗口</h2>
-      <p class="lead">直接拖入 PDF 和图片。Word 和 PPT 首次导入时，可按需安装独立转换组件。</p>
+      <div class="topic">Mac 工作区</div>
+      <h2>一整套讲义，一起排好</h2>
+      <p class="lead">混合拖入 PDF、图片、Word 和 PPT。内置 LibreOffice 自动转换，接着整理、拼版或批量导出。</p>
       <div class="modes" role="group" aria-label="查看应用界面">
         <button aria-pressed="true">页面设计</button><button aria-pressed="false">页面整理</button><button aria-pressed="false">阅读批注</button><button aria-pressed="false">讲义拼版</button><button aria-pressed="false">批量处理</button>
       </div>
       <figure>
         <div class="frame"><div class="window"><div class="titlebar"><i></i><i></i><i></i><span>PDF Studio</span></div>
-        <button id="preview" aria-label="放大查看应用截图"><img id="screen" src="workspace.png" alt="PDF Studio 页面设计，右侧增加 80 毫米棉纸方格栏" loading="lazy"><span><svg><use href="#zoom"/></svg></span></button>
+        <button data-zoom id="preview" aria-label="放大查看应用截图"><img id="screen" src="workspace.png" alt="PDF Studio 页面设计，右侧增加 80 毫米棉纸方格栏" loading="lazy"><span><svg><use href="#zoom"/></svg></span></button>
         </div></div>
         <figcaption aria-live="polite">拖动四边，为每个方向单独搭配纸样。可选 13 种纸样、14 种材质。<a href="original.pdf" target="_blank" rel="noopener">查看原稿 ↗</a></figcaption>
       </figure>
-      <dialog id="lightbox" aria-label="应用截图"><button aria-label="关闭截图"><svg><use href="#cross"/></svg></button><img alt=""></dialog>
     </div>
   </section>
   <section id="mcp">
     <div class="wrap connect">
       <div>
-        <div class="topic">MCP 接入</div>
-        <h2>告诉智能体，<br>这份讲义怎么改</h2>
-        <p>14 个工具支持读取、搜索、预览、排版、OCR 和导出。默认在独立工作区处理，原文件保持不变。</p>
+        <div class="topic">Mac 专属 · MCP 接入</div>
+        <h2>让智能体<br>帮你整理讲义</h2>
+        <p>用 14 个工具批量导入、搜索、预览和调整边距，再导出 PDF。默认在独立工作区处理，原文件保持不变。</p>
         <blockquote>用 PDF Studio 导入 <code>/Applications/PDF Studio.app/Contents/Resources/山海手记.pdf</code>，右侧加 80 毫米方格纸。先给我看第一页，等我确认后再另存。</blockquote>
         <div class="example"><button id="copyPrompt"><svg><use href="#copy"/></svg><span aria-live="polite">复制示例</span></button>
         <a class="textlink" href="https://github.com/llfne/PDF-Studio/blob/main/GUIDE.md#智能体与-mcp">查看工具参数 <svg><use href="#arrow"/></svg></a></div>
       </div>
       <div class="setup">
-        <h3>连接 PDF Studio</h3>
+        <h3>连接 Mac 版 PDF Studio</h3>
         <div class="clients" role="group" aria-label="选择 MCP 客户端">
           <button aria-pressed="true">Codex CLI</button><button aria-pressed="false">通用 JSON</button>
         </div>
@@ -150,18 +208,43 @@
   </section>
   <section class="faq wrap" id="install">
     <div>
-      <div class="topic">开始使用</div>
+      <div class="topic">PDF Studio 2.0.0</div>
       <h2>安装与常见问题</h2>
-      <a class="textlink" href="https://github.com/llfne/PDF-Studio/releases/tag/v1.8.0">查看 1.8.0 发布说明 <svg><use href="#arrow"/></svg></a>
+      <a class="textlink" href="https://github.com/llfne/PDF-Studio/blob/main/GUIDE.md">阅读使用指南 <svg><use href="#arrow"/></svg></a>
+      <a class="textlink" href="https://github.com/llfne/PDF-Studio/releases/tag/v2.0.0">发布说明 <svg><use href="#arrow"/></svg></a>
+      <a class="textlink" href="https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/SHA256SUMS-2.0.0.txt">SHA-256 校验值 <svg><use href="#arrow"/></svg></a>
     </div>
     <div class="questions">
-      <details open><summary>我的 Mac 可以安装吗？</summary><p>需要 Apple 芯片和 macOS 13 或更高版本。macOS 13 为最低部署目标，尚未在该版本实机验证。下载 <a href="https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/PDF-Studio-1.8.0-arm64.dmg">1.8.0 安装包</a>，打开 DMG，把 PDF Studio 拖到「应用程序」后推出磁盘映像。</p><p>这是本地签名的测试版，未经 Apple 公证，首次打开可能被系统拦截。请核对下载来源及 <a href="https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/SHA256SUMS-1.8.0.txt">SHA-256 校验值</a>。</p></details>
-      <details><summary>Word 和 PPT 转成 PDF 能保留排版吗？</summary><p>支持 DOC、DOCX、PPT 和 PPTX。首次导入时可安装独立 LibreOffice 组件，或使用已安装的官方版本。转换在本机进行，会保留页面比例。缺少字体或复杂图表可能导致差异，请核对分页和位置。隐藏页、备注和动画不会加入。<a href="https://github.com/llfne/PDF-Studio/blob/main/GUIDE.md#导入-word-和-ppt">查看组件说明</a></p></details>
-      <details><summary>需要联网或登录账户吗？</summary><p>日常编辑无需账户，PDF 处理和 OCR 均在 Mac 上完成。首次下载 Office 组件需要联网。使用智能体时，是否发送内容给外部模型取决于所选客户端。</p></details>
-      <details><summary>添加笔记栏会让原稿变模糊吗？</summary><p>普通扩边保留原 PDF 的文字和矢量内容，只在新增区域绘制纸样。拼版、背景净化或涂销会改变内容的呈现方式，请检查导出的副本。<a href="notebook.pdf">查看扩边样本</a></p></details>
+      <details open><summary>如何安装 iPad 和 iPhone 版？</summary>
+        <p>需要 iPadOS 16 或 iOS 16 及以上版本。两种设备共用一个 <a href="https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-iOS-unsigned.ipa">未签名 IPA</a>。请核对校验值，并使用适用于目标设备的开发证书和描述文件签名后安装。直接打开下载文件无法安装。</p>
+        <p>也可以用 Mac 上的 Xcode 打开<a href="https://github.com/llfne/PDF-Studio/tree/main/Mobile">移动端项目</a>，在 Signing &amp; Capabilities 中选择自己的开发团队，设置唯一的 Bundle Identifier，连接设备后运行。</p>
+      </details>
+      <details open><summary>如何安装 Mac 版？</summary>
+        <p>需要 Apple 芯片和 macOS 13 或更高版本。核对校验值后打开 <a href="https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-arm64.dmg">Mac 版 DMG</a>，将 PDF Studio 拖入「应用程序」，然后推出磁盘映像。</p>
+        <p>Mac 版采用本地签名，未经 Apple 公证，首次打开可能被系统拦截。</p>
+      </details>
+      <details><summary>Word 和 PPT 转成 PDF 能保留排版吗？</summary>
+        <p>Mac 版内置 LibreOffice，支持 DOC、DOCX、PPT、PPTX。iPad 和 iPhone 版内置原生转换功能，支持 DOCX、PPTX 的基础静态内容，不支持旧版 DOC、PPT。</p>
+        <p>缺失字体、复杂表格和图表可能造成排版差异。请核对分页和元素位置，尤其是移动端的转换结果。对版式要求严格时，建议先在原应用导出 PDF 再导入。</p>
+      </details>
+      <details><summary>需要联网、登录或另装组件吗？</summary>
+        <p>本机编辑、Office 转换和文字识别无需联网、登录或安装额外组件。MCP 仅限 Mac 版，智能体客户端可能会将内容发送给外部模型。</p>
+      </details>
+      <details><summary>添加笔记栏会让原稿变模糊吗？</summary>
+        <p>普通扩边保留原 PDF 的文字和矢量内容，只在新增区域绘制纸样。拼版、背景净化或涂销会改变内容的呈现方式，请检查导出的副本。<a href="notebook.pdf">查看扩边样本</a></p>
+      </details>
     </div>
   </section>
+  <dialog id="lightbox" aria-label="应用截图">
+    <button aria-label="关闭截图"><svg><use href="#cross"/></svg></button>
+    <img alt="">
+  </dialog>
 </main>
-<footer class="wrap"><a class="brand" href="./"><img src="icon.png" width="37" height="37" alt="">PDF Studio</a><span>1.8.0</span><a href="https://github.com/llfne/PDF-Studio/issues">反馈问题</a><a href="https://github.com/llfne/PDF-Studio"><svg><use href="#gh"/></svg> GitHub 上点个 Star <span aria-hidden="true">★</span></a></footer>
+<footer class="wrap">
+  <a class="brand" href="./"><img src="icon.png" width="37" height="37" alt="">PDF Studio</a>
+  <span>2.0.0</span>
+  <a href="https://github.com/llfne/PDF-Studio/issues">反馈问题</a>
+  <a href="https://github.com/llfne/PDF-Studio"><svg><use href="#gh"/></svg> GitHub 上点个 Star <span aria-hidden="true">★</span></a>
+</footer>
 </body>
 </html>

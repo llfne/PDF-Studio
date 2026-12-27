@@ -89,8 +89,6 @@ final class Delegate: NSObject, NSApplicationDelegate {
                             Button(topic) { studio.help(topic) }
                         }
                         Divider()
-                        Button("Office 转换组件…") { studio.manageOffice() }.disabled(
-                            !studio.busy.isEmpty || studio.tools)
                         Button("打开示例文档") { studio.sample() }
                         Button("反馈问题…") { studio.visit("issues") }
                         Button("🌟 去 GitHub 点个 Star") { studio.visit("") }
@@ -109,6 +107,9 @@ final class Delegate: NSObject, NSApplicationDelegate {
                         AgentMenu(model: studio)
                     }
                     CommandMenu("预览") {
+                        Button("复制本页图片") { studio.copyPageImage() }
+                            .keyboardShortcut("c", modifiers: [.command, .shift])
+                            .disabled(studio.files.isEmpty || studio.tools || !studio.busy.isEmpty)
                         Button("文稿工具箱") { studio.openTool() }.keyboardShortcut(
                             studio.key("工具箱"), modifiers: [.command, .shift])
                         Toggle("隐藏文稿栏", isOn: $studio.prefs.hiddenLeft)

@@ -1,34 +1,57 @@
 <p align="center">
-  <a href="https://llfne.github.io/PDF-Studio/"><img src="docs/cover.png" width="100%" alt="PDF Studio · 在 Mac 上给讲义扩边、整理 PDF，或用 MCP 交给智能体处理"></a>
+  <a href="https://llfne.github.io/PDF-Studio/"><img src="docs/cover.png" width="100%" alt="PDF Studio 2.0 · 在 Mac、iPad 和 iPhone 上整理讲义，给 PDF 留出手写空间"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/PDF-Studio-1.8.0-arm64.dmg"><strong>↓ 下载 1.8.0 · DMG · 24.4 MB</strong></a>　 · 　<a href="https://llfne.github.io/PDF-Studio/">项目主页</a>　 · 　<a href="#接入-mcp">接入 MCP</a>　 · 　<a href="GUIDE.md">使用指南</a>　 · 　<a href="https://github.com/llfne/PDF-Studio/releases/tag/v1.8.0">更新日志</a>
+  <a href="https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-arm64.dmg"><strong>下载 Mac 版</strong></a>　 · 　<a href="GUIDE.md#在-iphone-和-ipad-上安装"><strong>安装 iPhone / iPad 版</strong></a>　 · 　<a href="#接入-mcp">接入 MCP</a>　 · 　<a href="https://llfne.github.io/PDF-Studio/">项目主页</a>　 · 　<a href="GUIDE.md">使用指南</a>
 </p>
-<p align="center">Apple 芯片 Mac　 · 　macOS 13 起　 · 　本机处理　 · 　无需注册</p>
+
+# PDF Studio 2.0.0
+
+把课件变成可以直接写笔记的 PDF。给 A4 讲义的右边加 80 毫米方格纸，原稿仍按原尺寸显示。课上在 iPad 上手写，课后把 PDF 发到手机复习。几份课件要一起处理时，可以在 Mac 上让智能体批量整理。
+
+**[看原稿 · 210 × 297 mm](docs/original.pdf)　→　[看笔记版 · 290 × 297 mm](docs/notebook.pdf)**
+
+## 选择你的版本
+
+| 设备 | 如何安装 | 适合的操作 |
+| --- | --- | --- |
+| Apple 芯片 Mac · macOS 13+ | [下载 DMG](https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-arm64.dmg)，拖入「应用程序」 | 批量处理、扫描件 OCR 文字层、书签、拼版、涂销、MCP |
+| iPad · iPadOS 16+ | [用 Xcode 签名运行](GUIDE.md#在-iphone-和-ipad-上安装) | 宽屏并排查看缩略图、成品和设计面板，在纸面上手写 |
+| iPhone · iOS 16+ | [用 Xcode 签名运行](GUIDE.md#在-iphone-和-ipad-上安装) | 半屏调边距，整理页序，识别或复制当前页，选页分享 |
+
+> [!IMPORTANT]
+> Mac 版为本地签名测试版，未经 Apple 公证，首次启动可能被系统拦截。移动端共用一个[未签名 IPA](https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-iOS-unsigned.ipa)，下载后不能直接安装。系统版本为最低部署目标。移动端验证环境为 iOS 27.3 模拟器，未进行真机或 iOS 16 验证。
+>
+> [全部发布文件](https://github.com/llfne/PDF-Studio/releases/tag/v2.0.0) · [SHA-256 清单](https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/SHA256SUMS-2.0.0.txt) · [校验方法](GUIDE.md#安装与校验) · [验证范围](RELEASE_REVIEW.md)
 
 ## 在讲义旁留出一栏笔记
 
-在 PDF Studio 里把 A4 讲义的右边向外拖 80 毫米，选上方格纸。原稿不缩放，文字和矢量图仍然保留，右侧多出一栏可以写字的空间。
+<p align="center">
+  <img src="docs/ipad.png" width="68%" alt="iPad 上的讲义、缩略图和页面设计面板">
+  <img src="docs/iphone.png" width="24%" alt="iPhone 上的 PDF Studio">
+</p>
 
-**[看原稿 · 210 × 297 mm](docs/original.pdf)　→　[看加宽后的 PDF · 290 × 297 mm](docs/notebook.pdf)**
+1. **打开讲义**　导入 PDF、图片或 Office 文件。也可打开内置示例《山海手记》。Mac 的入口在「帮助 → 打开示例文档」。
+2. **留出边栏**　右侧填 80，纸样选「方格」，间距设为 6 毫米。双面打印可打开偶数页镜像，让笔记栏落在书的外侧。手机和平板的示例已预设好这组参数。
+3. **批注和分享**　先核对成品尺寸，再进入「手写」。移动端可导出全部、当前页或所选页。在 Mac 上按 ⌘E 另存。跨设备传递请分享导出的 PDF，项目不会自动同步。
 
-1. **安装**　打开 [DMG](https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/PDF-Studio-1.8.0-arm64.dmg)，把 PDF Studio 拖进「应用程序」，推出磁盘映像后启动。无需另装 Python、Xcode 或 Homebrew。
-2. **试用**　选择「帮助 → 打开示例文档」，在「编辑」里拖动四边，或输入边距。在「笔记纸」里挑选 13 种纸样、14 种材质，还可以给四个方向分别选纸。
-3. **另存**　切到「对比」查看效果，按 ⌘E 导出新 PDF。
+只想截取一页发给同学？Mac 按 **⇧⌘C**，手机和平板点「更多 → 复制本页图片」，就能把带留白和批注的成品页粘贴到聊天或笔记中。
 
-> [!NOTE]
-> 1.8.0 为本地签名的测试版，未经 Apple 公证，首次启动可能被系统拦截。最低部署目标为 macOS 13，尚未在该版本实机测试。[下载 SHA-256 校验文件](https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/SHA256SUMS-1.8.0.txt) · [校验方法](GUIDE.md#安装与校验)
+[查看移动端操作和手写限制 →](GUIDE.md#在手机和平板上做笔记)
 
 ### 把 Word、PPT 和 PDF 放在一起
 
-将 DOC、DOCX、PPT、PPTX 和 PDF 一起拖入窗口。Word 和幻灯片会在本机转成 PDF，接着就能调整边距、批注或合并。原文件保持不变。
+| 平台 | 可导入的格式 | 转换方式 |
+| --- | --- | --- |
+| Mac | DOC、DOCX、PPT、PPTX | 内置 LibreOffice 26.8.4，安装完成后即可离线转换。 |
+| iPhone、iPad | DOCX、PPTX | 内置离线转换，导入后直接进入 PDF 工作区。旧版 DOC、PPT 请先在 Mac 转换。 |
 
-首次转换时按提示安装独立的 LibreOffice 组件，已安装官方 LibreOffice 可直接使用。组件不随 DMG 分发。缺少原字体或版式复杂时，换行、分页、图表和公式可能有差异，导出前请检查预览。[Office 安装与排版说明 →](GUIDE.md#导入-word-和-ppt)
+转换在本机进行，原文件保持不变。移动端可处理常用段落、图片、表格和幻灯片，部分复杂对象会阻止导入。缺少原字体时，换行、分页和图形位置可能改变。对版面有严格要求时，请在 Word 或 PowerPoint 中先导出 PDF。[Office 排版与限制 →](GUIDE.md#导入-word-和-ppt)
 
 ## 接入 MCP
 
-PDF Studio 内置 **14 个 MCP 工具**。支持本机 stdio 的智能体客户端可以直接启动服务，读取文稿、预览页面、执行 OCR、添加页码、撤销修改和导出副本。
+Mac 版内置 **14 个 MCP 工具**。iPhone 和 iPad 版不提供 MCP 服务。支持本机 stdio 的智能体客户端可以直接启动服务，读取文稿、预览页面、执行 OCR、添加页码、撤销修改和导出副本。
 
 ### 1　注册服务
 
@@ -62,7 +85,15 @@ codex mcp get pdf_studio
 
 第一页应从 210 × 297 mm 变为 **290 × 297 mm**。确认后，提供现有目录下的新文件绝对路径，例如 `/Users/你的用户名/Downloads/山海手记-笔记版.pdf`。请替换用户名。已有文件不会被覆盖，连接结束前记得导出。
 
-### 3　连接正在编辑的窗口
+### 3　一次处理一组课件
+
+在 Mac 上把下面的路径换成真实文件路径，发给智能体。
+
+> 用 `pdf_import` 的 `paths` 按顺序导入 `/Users/你的用户名/Downloads/讲义.docx` 和 `/Users/你的用户名/Downloads/课件.pptx`。把返回的 `documentIds` 传给 `pdf_set_margins`，统一加上 60 毫米右侧方格纸。各预览第一页，列出页数和尺寸。等我确认后，用相同顺序的 `documentIds` 调用 `pdf_export`，合并到下载目录下的新文件「课堂笔记.pdf」。
+
+批量导入中任何一份失败时，整批都不会加入工作区。批量设置边距可以一步撤销。[参数和完整示例 →](GUIDE.md#一次导入并合并多份文稿)
+
+### 4　连接正在编辑的窗口
 
 在 PDF Studio 里用「帮助 → 打开示例文档」打开《山海手记》，选择 **「智能体 → 开启 MCP 窗口控制…」** 并确认。再让智能体在窗口里定位一页。
 
@@ -80,7 +111,7 @@ codex mcp get pdf_studio
 | --- | --- |
 | 找不到 `pdf_studio` 或工具 | 核对版本、应用路径和 `--mcp` 参数。移动过应用时，从「智能体」菜单重新复制配置，更新客户端后重连。 |
 | 窗口里有文稿，智能体看到空列表 | 先检查 `pdf_workspace`。若返回 `private`，请开启窗口控制并用 `pdf_connect_window` 连接 `window`。 |
-| 无法导入 Word 或 PPT | 在「帮助 → Office 转换组件…」安装组件，再检查 `pdf_workspace` 中的 `officeInstalled`。MCP 不会自动下载。 |
+| 无法导入 Word 或 PPT | 检查 `pdf_workspace` 中的 `officeInstalled`。若为 `false`，请从 DMG 重新安装完整应用。 |
 | PDF 要求密码 | 在应用窗口中手动解锁，再连接窗口。无需把密码发给智能体。 |
 | 保存失败 | 输出需使用现有目录中尚未占用的 `.pdf` 绝对路径。检查目录写入权限。 |
 
@@ -90,7 +121,7 @@ codex mcp get pdf_studio
 
 ## 继续处理文稿
 
-按 ⇧⌘T 打开工具箱。可以把结果应用到工作副本，接着处理下一步，最后再导出。
+在 Mac 上按 ⇧⌘T 打开工具箱。可以把结果应用到工作副本，接着处理下一步，最后再导出。
 
 | 要做的事 | 在应用里可以这样做 |
 | --- | --- |
@@ -117,16 +148,16 @@ codex mcp get pdf_studio
 
 ## 从源码构建
 
-在装有完整 Xcode 的 Apple 芯片 Mac 上，先按[构建和测试指南](GUIDE.md#构建和测试)准备测试依赖。以下命令构建 1.8.0 并运行回归测试。
-
 ```sh
-git clone --branch v1.8.0 https://github.com/llfne/PDF-Studio.git
+git clone --branch v2.0.0 https://github.com/llfne/PDF-Studio.git
 cd PDF-Studio
-bash Tests/test.sh
 ```
 
-通过后运行 `bash build.sh --package-only` 封装已测的程序，用 `bash Tests/standalone.sh` 复测 DMG。开发时可选用[本机自动安装](GUIDE.md#封装后自动安装到本机)。
+- **iPhone 和 iPad**　运行 `open "Mobile/PDF Studio.xcodeproj"`，选择 `PDF Studio` 方案和模拟器，按 ⌘R。运行到真机需配置签名。用 `bash Mobile/package.sh` 构建并校验通用未签名 IPA。
+- **Mac**　按[构建和测试指南](GUIDE.md#构建和测试)准备依赖，运行 `bash Tests/test.sh`。通过后运行 `bash build.sh --package-only` 封装，再用 `bash Tests/standalone.sh` 复测 DMG。
 
-[1.8.0 验证记录](Tests/source-1.8.0.txt)　·　[发布审查](RELEASE_REVIEW.md)　·　[第三方组件](Vendor/README.md)　·　[许可文件](Resources/Licenses)　·　[反馈问题](https://github.com/llfne/PDF-Studio/issues)
+[发布审查](RELEASE_REVIEW.md) · [Mac 第三方组件](Vendor/README.md) · [许可文件](Resources/Licenses) · [移动端 ZIPFoundation 许可](Mobile/Studio/ZIPFoundation-LICENSE.txt) · [反馈问题](https://github.com/llfne/PDF-Studio/issues) · [在 GitHub 点个 🌟](https://github.com/llfne/PDF-Studio)
+
+Mac 版随附的 LibreOffice 26.8.4.1 保留上游许可和签名。[对应版本源码](https://download.documentfoundation.org/libreoffice/src/26.8.4/) · [源代码标签](https://git.libreoffice.org/core/+/refs/tags/libreoffice-26.8.4.1)
 
 This software is based in part on the work of the Independent JPEG Group.

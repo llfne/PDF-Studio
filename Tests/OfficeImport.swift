@@ -2,22 +2,19 @@ import Foundation
 
 @main struct OfficeImportTests {
     @MainActor static func main() async throws {
-        if CommandLine.arguments[1] == "--offline" {
-            if OfficeImport.installed == nil {
-                do {
-                    _ = try await OfficeImport.prepare(allowInstall: false) { _ in
-                        preconditionFailure("Unexpected installer activity")
-                    }
-                    preconditionFailure("Unexpected renderer in isolated user account")
-                } catch {
-                    precondition(error.localizedDescription.contains("请先在 PDF Studio"))
-                }
-                print("PASS: noninteractive Office import requires a preinstalled renderer")
+        if CommandLine.arguments[1] == "--missing" {
+            precondition(OfficeImport.renderer == nil)
+            do {
+                _ = try await OfficeImport.prepare { _ in preconditionFailure("Unexpected renderer") }
+                preconditionFailure("Unexpected fallback to external Office installation")
+            } catch {
+                precondition(error.localizedDescription.contains("缺少内置 Office"))
             }
+            print("PASS: no fallback to external Office or runtime download")
             return
         }
-        guard let app = OfficeImport.installed else {
-            throw Problem("先安装 Office 转换组件，再运行导入测试。")
+        guard let app = OfficeImport.renderer else {
+            throw Problem("Missing bundled Office renderer")
         }
         if CommandLine.arguments[1] == "--renderer" {
             print(app.path)
@@ -29,12 +26,6 @@ import Foundation
         ]
         let urls = names.map { root.appendingPathComponent($0) }
         precondition(OfficeImport.types.count == 4 && !OfficeImport.accepts(urls[1]))
-        do {
-            _ = try await OfficeImport.install(urls[3])
-            preconditionFailure("Accepted an invalid installer")
-        } catch {
-            precondition(error.localizedDescription.contains("校验失败"))
-        }
         let valid = urls.filter { $0.lastPathComponent != "broken.docx" }
         let before = try urls.map { (try FileStamp($0), try Data(contentsOf: $0)) }
         let model = Studio()

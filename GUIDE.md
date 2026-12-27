@@ -1,31 +1,91 @@
-# PDF Studio 1.8.0 使用指南
+# PDF Studio 2.0.0 使用指南
 
-[下载 1.8.0 · DMG · 24.4 MB](https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/PDF-Studio-1.8.0-arm64.dmg)　·　[更新日志](https://github.com/llfne/PDF-Studio/releases/tag/v1.8.0)　·　[导入 Word 和 PPT](#导入-word-和-ppt)　·　[智能体与 MCP](#智能体与-mcp)　·　[构建和测试](#构建和测试)
+[下载和校验](#安装与校验) · [手机和平板](#在手机和平板上做笔记) · [Mac 快速开始](#三步操作) · [Office](#导入-word-和-ppt) · [MCP](#智能体与-mcp) · [Mac 工具箱](#文稿工具箱) · [构建与测试](#构建和测试)
+
+三端都能导入讲义、调整边距、加笔记纸、重排页面和导出 PDF。Mac 支持完整工具箱和 MCP，iPhone、iPad 支持手写、拍摄扫描和逐页文字识别。跨设备使用时，请通过「文件」、隔空投送等方式传递导出的 PDF。项目历史和可编辑笔迹仅留在创建它们的设备上。
 
 ## 安装与校验
 
-打开下载好的 DMG，将 PDF Studio.app 拖到右侧「应用程序」快捷方式，完成后推出磁盘映像，从「应用程序」启动。本版适用于 Apple 芯片 Mac，最低部署目标为 macOS 13，尚未在该版本实机验证。本版采用本地签名，未经 Apple 公证，系统可能阻止首次打开。
+### 核对下载文件
 
-如需核对下载文件，请将 [SHA256SUMS-1.8.0.txt](https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/SHA256SUMS-1.8.0.txt) 与 DMG 放在同一目录，保留下载时的文件名。在该目录打开终端，执行以下命令。
+从 [2.0.0 发布页](https://github.com/llfne/PDF-Studio/releases/tag/v2.0.0) 选择对应文件，将 [SHA256SUMS-2.0.0.txt](https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/SHA256SUMS-2.0.0.txt) 保存在同一目录。保留原始文件名，在 Mac 终端进入该目录，只运行对应平台的那一条命令。
 
 ```sh
-shasum -a 256 -c SHA256SUMS-1.8.0.txt
+# Mac
+grep -F 'PDF-Studio-2.0.0-arm64.dmg' SHA256SUMS-2.0.0.txt | shasum -a 256 -c -
+# iPhone 和 iPad 共用同一个 IPA
+grep -F 'PDF-Studio-2.0.0-iOS-unsigned.ipa' SHA256SUMS-2.0.0.txt | shasum -a 256 -c -
 ```
 
-显示 `PDF-Studio-1.8.0-arm64.dmg: OK` 即表示文件与本次发布的校验值一致。
+对应文件名后显示 `OK`，即表示内容与发布的校验值一致。若找不到文件或校验失败，请检查文件名并重新下载。校验文件不能替代系统签名检查。
+
+### 在 Mac 上安装
+
+打开 [Mac 版 DMG](https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-arm64.dmg)，把 PDF Studio 拖到右侧「应用程序」，完成后推出磁盘映像，从「应用程序」启动。应用适用于 Apple 芯片 Mac，最低部署目标为 macOS 13，未在该版本实机验证。没有 Intel 安装包。应用采用本地签名，未经 Apple 公证，系统可能阻止首次打开。
+
+### 在 iPhone 和 iPad 上安装
+
+[通用 IPA](https://github.com/llfne/PDF-Studio/releases/download/v2.0.0/PDF-Studio-2.0.0-iOS-unsigned.ipa) 是面向设备的未签名构建，供有签名工具和有效描述文件的用户使用。直接打开 IPA 不会安装。要在模拟器或自己的设备试用，可以直接运行源码，无需下载 IPA。
+
+1. 在装有完整 Xcode 的 Mac 上下载并解压 [2.0.0 源码](https://github.com/llfne/PDF-Studio/archive/refs/tags/v2.0.0.zip)。保持目录结构，打开 `Mobile/PDF Studio.xcodeproj`。工程引用了仓库内的共用几何代码、示例和 ZIPFoundation。
+2. 在顶部方案选择 `PDF Studio`。如只想预览，选择一个已安装的 iPhone 或 iPad 模拟器，按 ⌘R。
+3. 要在自己的设备上运行，先在 Xcode 中登录 Apple 账户。选中工程里的 `PDFStudioMobile` 目标，在 `Signing & Capabilities` 选择自己的 Team，保持自动管理签名。若 Bundle Identifier 已被占用，改为自己唯一的标识符。
+4. 连接设备并按提示信任这台 Mac，按设备提示开启开发者模式。把运行目标改为该设备后按 ⌘R。真机安装受账户、描述文件和签名有效期限制。
+
+最低部署目标为 iOS 16 和 iPadOS 16。移动端的验证环境为 iOS 27.3 模拟器，未覆盖真机、iOS 16、实体相机或 Apple Pencil。完整范围见[发布审查](RELEASE_REVIEW.md)。
+
+## 在手机和平板上做笔记
+
+### 从示例开始
+
+1. 在主页轻点「打开示例」。示例《山海手记》已加上右侧 80 毫米、间距 6 毫米的米黄方格纸。点击「看原稿」可以暂时隐藏边距和手写，再点「看成品」返回。
+2. iPhone 底部的「设计」会展开半屏设置。宽屏 iPad 左侧显示页面缩略图，右侧可以收起设计面板。分屏后可用空间变窄时，界面会切换到紧凑布局。
+3. 双指缩放或双击调整视图，放大后拖动画面。使用翻页箭头或点页码直接跳转。点「整理」进入页面列表，长按拖动排序。每页菜单可旋转、复制、删除，至少保留一页。
+4. 点击右上角导出按钮，可选择全部、当前页或勾选多页。选页按工作区页序输出，并沿用工作区原有的奇偶页和指定页段设置。用系统分享面板存入「文件」或发送副本。
+
+### 导入自己的资料
+
+- 主页「导入文稿」可以选择 PDF、图片、DOCX 或 PPTX。「照片」从相册选图。在支持的设备上，允许使用相机后可用「扫描」拍摄纸质讲义。加密 PDF 需要先在有权限的应用中另存为未加密副本。
+- 已打开项目后，用「更多 → 添加文稿或图片」继续追加。文件依次进入同一项目，设计参数按整个项目的页序生效。
+- 编辑会自动保存到「本机文稿」。回到主页可继续编辑，文稿菜单可删除本机副本。先导出需要留存的内容，再移除项目或卸载应用。原始文件保持不变。
+- 「更多 → 搜索文稿」查找已有文字层。扫描页可用「识别本页文字」在本机识别中英文并复制，结果不会写入 PDF。要生成可搜索的文字层，请在 Mac 上做 OCR。「复制本页图片」会把当前成品页放入系统剪贴板。
+
+### 边距、纸样与笔迹
+
+- 「边距」以毫米为单位。正数向外扩展，负数向内裁切。可以点数值直接输入。想在双面讲义外侧留白，可只设右侧再打开「偶数页左右镜像」。
+- 纸样有空白、点阵、方格、横线、十字，颜色有素白、米黄、雾蓝、牛皮纸，间距可设为 2–18 毫米。纸样仅在新增空间显示。「应用范围」可以选择全部、奇数页、偶数页或指定页段，例如 `1,3-5`。
+- 建议先定好页面尺寸，再打开「手写」。可切换钢笔、荧光笔和橡皮，点「完成」保存。编辑器会阻止可能导致笔迹错位的操作，例如旋转已手写的页面。需要继续改版时，可先导出并重新导入，也可在「手写」里清空相关页笔迹。
+- 移动端按页面外观重新绘制 PDF。导出后笔迹不能作为独立笔划继续编辑。表单、书签、链接、批注交互和数字签名等结构可能丢失。导入的图片按首帧处理，导出时最长边上限为 4800 像素。裁切无法保证移除隐私信息，请保留原件。
 
 ## 三步操作
+
+以下步骤适用于 Mac。
 
 1. 用 ⌘O 导入 PDF、图片、Word 或 PPT，也可拖入多份文件。要试用，可打开内置示例。加密 PDF 会提示输入打开密码，限制修改的文件可能需要所有者密码。左侧点击切换文稿，用底部箭头调整合并顺序。
 2. 调整页面并查看实时预览。「编辑」显示辅助线，红色表示裁去的区域。「成品」显示导出范围，「原稿」显示当前工作副本叠加本次边距前的页面。可滚动、缩放或输入页码回车。
 3. 用 ⌘E 导出。分别导出会为列表中每份文稿生成副本。合并可按文件名增加上级书签，右键文稿可改标题。拆分支持固定页数、指定页段和书签分章。输入 `1-3, 5, 8-10` 会只导出这三个页段。按书签分章时同页书签只切一次，开头没有书签的页单独保存。已有文件不会被覆盖，批量导出会自动编号。
 
+在「预览 → 复制本页图片」或按 ⇧⌘C 可以复制当前成品页的 PNG，包含纸样和已应用的批注。
+
 ## 导入 Word 和 PPT
+
+### iPhone 和 iPad 的内置转换
+
+在「导入文稿」里选择 DOCX 或 PPTX。应用在设备上读取文件，生成 PDF 后将其加入项目。无需安装外部组件。旧版 DOC、PPT 可先在原应用另存为新版格式，或在 Mac 上转成 PDF。
+
+| 文件 | 适合的内容 | 请重点核对 |
+| --- | --- | --- |
+| DOCX | 段落、标题、缩进、基本列表和表格、嵌入图片、手动分页、页面大小和边距 | 字体替换、行距和分页、图片位置。多栏、浮动对象、复杂合并表格、公式等内容可能无法转换。 |
+| PPTX | 可见幻灯片、文本框、常用形状、图片和基本表格 | 字体、对齐、母版和图层。图表、SmartArt、外链图片或嵌入对象可能阻止导入。动画和演讲者备注不包含在静态页面中。 |
+
+需要精确还原版面时，请先在 Word 或 PowerPoint 里导出 PDF。遇到过大或无法解析的文件，可分批处理。仅在本地获取到完整文稿后才能离线转换。
+
+### Mac 的内置转换引擎
 
 可将 DOC、DOCX、PPT、PPTX 与其他文件一起拖入，也可以在访达的「打开方式」中选择 PDF Studio。文稿在本机转成临时 PDF 后直接进入工作区，左栏显示原格式。调整边距、搜索、合并、批注或运行批量工作流后，按 ⌘E 保存到新文件。原稿保持不变。
 
-- **安装组件**　首次导入时选择「下载并安装」，也可以提前打开「帮助 → Office 转换组件…」。如已在系统或个人「应用程序」目录安装官方 LibreOffice，可直接使用。跳过安装仍可导入同批 PDF 和图片。
-- **占用与移除**　独立组件为 Apple 芯片版 LibreOffice 26.8.4，下载约 301 MB，安装约 850 MB。安装程序校验下载包的 SHA-256 和开发者签名。安装后转换无需联网。若要释放空间，在「帮助 → Office 转换组件…」中选「在访达中显示」，退出后将 `~/Library/Application Support/PDF Studio/PlugIns/` 中的 LibreOffice 组件移到废纸篓。请保留自己安装在「应用程序」里的软件。
+- **离线使用**　Mac 版自带完整的 LibreOffice 26.8.4，使用时不需要下载组件，也不会搜索「应用程序」中的其他版本。应用体积包含此引擎。请保留整个 app 包。
+- **从旧版升级**　以前按需下载的组件不会被 2.0.0 使用。如果不再运行旧版，可在退出应用后检查 `~/Library/Application Support/PDF Studio/PlugIns/`，按需移除旧版下载的 LibreOffice 组件。
 - **排版检查**　转换使用本机字体并保留原页面比例，图片不降采样。请核对换行、分页、公式、图表和浮动图片。缺少原字体时会使用替代字体。PPT 转成可见幻灯片的静态页面，隐藏页、演讲者备注和动画不会加入。需要逐字对齐或文档有打开密码时，建议先在原应用中导出 PDF。
 - **支持项目**　点击欢迎页或「帮助」菜单里的「去 GitHub 点个 Star」，在项目主页右上角点击 Star。
 
@@ -33,7 +93,7 @@ shasum -a 256 -c SHA256SUMS-1.8.0.txt
 
 ### 接入客户端
 
-先将 1.8.0 或更新版本的 PDF Studio 放入「应用程序」。在「智能体 → 复制 MCP 客户端配置」中复制实际路径对应的 JSON，合并到支持 stdio 的客户端配置里，保留已有的其他服务。重新加载客户端后，请它调用 `pdf_workspace` 确认连接。接入无需额外安装运行库。
+MCP 服务只随 Mac 版提供。以下按 2.0.0 版说明。先将 PDF Studio 放入「应用程序」。在「智能体 → 复制 MCP 客户端配置」中复制实际路径对应的 JSON，合并到支持 stdio 的客户端配置里，保留已有的其他服务。重新加载客户端后，请它调用 `pdf_workspace` 确认连接。接入无需额外安装运行库。
 
 ```json
 {
@@ -76,19 +136,52 @@ codex mcp get pdf_studio
 
 预览中的第一页应由 210 × 297 mm 变为 290 × 297 mm。如果要重做，可先调用 `pdf_history` 并传入 `{"action":"undo"}`，再设置新边距。手动设置时请一次提供所有需要保留的边，未指定的边会归零。
 
+### 一次导入并合并多份文稿
+
+以讲义和课件为例。先调用 `pdf_workspace`，确认 `officeInstalled` 为 `true`。下面的路径和 UUID 仅用于示例。请把路径改为本机绝对路径，所有 UUID 都换成当前会话返回的值。
+
+1. 调用 `pdf_import`，用 `paths` 传入有序列表。`path` 和 `paths` 二选一。列表支持 1–100 项，不可重复。导入失败会指出出错项，整批不加入工作区。
+
+```json
+{"paths":["/Users/lin/Downloads/讲义.docx","/Users/lin/Downloads/课件.pptx"]}
+```
+
+2. 返回的 `documents` 和 `documentIds` 与输入同序，`pageCount` 为总页数，默认选中最后一份。把整组 `documentIds` 传给 `pdf_set_margins`，一次为两份材料设置边距。省略 ID 时只修改当前文稿。
+
+```json
+{
+  "documentIds":["88888888-1111-4222-8333-111111111111","99999999-1111-4222-8333-222222222222"],
+  "right":60, "pattern":"squares", "gap":6
+}
+```
+
+3. 分别取出两个 ID 调用 `pdf_page`，每次只传一个 `documentId`。例如 `{"documentId":"88888888-1111-4222-8333-111111111111","page":1,"preview":true}`。核对两份预览的分页和边距。若需调整，`pdf_history` 的 `{"action":"undo"}` 可一次撤销刚才的批量设计。
+4. 确认后调用 `pdf_export`。`documentIds` 的次序决定合并顺序。多份合并时不能同时传 `firstPage` 或 `lastPage`。请提供尚不存在的输出文件名。
+
+```json
+{
+  "documentIds":["88888888-1111-4222-8333-111111111111","99999999-1111-4222-8333-222222222222"],
+  "path":"/Users/lin/Downloads/课堂笔记.pdf"
+}
+```
+
+### 操作当前窗口
+
+在 Mac 版打开内置《山海手记》，开启窗口控制后，依次请求 `pdf_connect_window` 带 `{"workspace":"window"}`、`pdf_search` 带 `{"query":"Headlands"}`。第一处匹配应在第 2 页。再用 `pdf_select` 带 `{"page":2}` 跳转，并用 `pdf_page` 带 `{"page":2,"preview":true}` 确认。仅搜索或读取预览不会替你跳页。
+
 ### 工具速查
 
-页码从 1 开始。单文稿操作通常默认使用当前文稿，可用 `documentId` 指定其他文稿。处理 Word 或 PPT 前请在应用中安装转换组件。需要密码的 PDF 请先在窗口中解锁，再连接窗口。客户端不会弹出密码框或自动下载组件。
+页码从 1 开始。单文稿操作通常默认使用当前文稿，可用 `documentId` 指定其他文稿。`documentId` 和 `documentIds` 不能同时提供，批量列表不可有重复 ID。需要密码的 PDF 请先在窗口中解锁，再连接窗口。
 
 | 工具 | 用途和参数 |
 | --- | --- |
 | `pdf_workspace` | 获取工作区类型、文稿 ID、页数、设计、选中页、撤销状态和组件状态。 |
 | `pdf_connect_window` | 传入 `{"workspace":"window"}` 或 `{"workspace":"private"}`。 |
-| `pdf_import` | 用 `path` 导入并选中一份 PDF、图片、Word 或 PPT。多份文稿逐个导入。 |
+| `pdf_import` | 用 `path` 导入并选中一份 PDF、图片、Word 或 PPT。使用 `paths` 批量导入并获取有序的 `documentIds`。 |
 | `pdf_select` | 用 `documentId` 切换文稿，用 `page` 跳页。 |
 | `pdf_page` | 查看工作页文字、原尺寸和成品尺寸。设 `preview` 为 `true` 可看设计后的 JPEG 预览。长文用返回的 `nextTextOffset` 作为下次的 `textOffset`。 |
-| `pdf_search` | 按 `query` 搜索文字层，返回命中页数和前 100 个命中页的摘录。 |
-| `pdf_set_margins` | 用毫米替换本稿设计，未指定的边归零。例如 `{"right":60,"pattern":"squares","gap":6,"pages":"1,3-5"}`。负数表示裁切，`mirror` 开启偶数页镜像。 |
+| `pdf_search` | 按 `query` 搜索文字层，返回命中页数和每批最多 100 个命中页的摘录。将 `nextOffset` 作为 `offset` 继续。 |
+| `pdf_set_margins` | 用毫米替换当前设计，可给 `documentIds` 统一调整，未指定的边归零。例如 `{"right":60,"pattern":"squares","gap":6,"pages":"1,3-5"}`。负数表示裁切，`mirror` 开启偶数页镜像。 |
 | `pdf_arrange` | 例如 `{"order":"3-1,2","rotate":"90"}`，取第 3、2、1、2 页并顺时针旋转。未列出的页从工作副本中排除。 |
 | `pdf_process_scan` | 按顺序启用 `orient` 转正、`borders` 去黑边、`deskew` 纠偏、`trim` 裁白边和 `ocr` 识别，至少选一项。OCR 跳过已有文字的页。 |
 | `pdf_stamp` | 用 `watermark`、`header`、`footer`、`numbered` 添加文字水印、页眉、页脚或页码。可指定 `pages`。 |
@@ -98,6 +191,8 @@ codex mcp get pdf_studio
 | `pdf_close` | 按 `documentId` 移除独立工作区里的文稿，放弃其未导出的修改。窗口里的文稿请手动移除。 |
 
 ## 页面设计和笔记纸
+
+从本节到「数据注意事项」介绍 Mac 版。手机和平板的操作请看[移动端指南](#在手机和平板上做笔记)。
 
 直接在「编辑」视图拖动四边蓝点，或在对应方位输入数值。正数向外扩边，负数向内裁切。选择左右、上下或四边联动后，下一次输入才会同步。每行的 × 只清除这一边。在输入框里按方向键微调，按 ⇧ 加速。拖动时按 ⇧ 临时让四边等宽，按 ⌥ 临时关闭整毫米吸附。
 
@@ -192,11 +287,26 @@ codex mcp get pdf_studio
 
 ## 构建和测试
 
-安装完整 Xcode 后先运行 `bash Tests/test.sh`，该命令从源码编译并测试，不生成发布包。通过后执行 `bash build.sh --package-only`，构建脚本会核对源文件和已测程序的指纹。交付目录 `dist/` 只保留最新的 DMG 和校验文件，历史安装包移入 `dist/Archive.noindex/`。构建和启动测试使用 `build/Products.noindex/` 中的临时目录，退出时清理应用副本。首次封装前运行 `python3 -m pip install --target build/dmgtools dmgbuild==1.6.7`。可用 PYTHON 环境变量指定已安装测试依赖的同一 Python 解释器。静态库、动态库、字体处理运行时、映射表、头文件、图标和示例均在项目中，常规源码编译无需联网。如要重新编译静态依赖，安装 CMake 3.31 后执行 `bash Vendor/rebuild.sh`，脚本会下载并校验两个上游源码包。
+### iPhone 和 iPad
 
-`bash Tests/standalone.sh --source` 可检查当前开发二进制和依赖。正式封装后，`bash Tests/standalone.sh` 按 Info.plist 版本核对 SHA-256、只读挂载 DMG、复制比对后卸载、验证签名、启动退出和动态依赖，再清空 PATH 测试内置引擎。完整测试用 `bash Tests/test.sh`，测试端 Python 需要 pypdf、pypdfium2、reportlab、Pillow 和 cryptography，可用 PYTHON 环境变量指定解释器。Vision 测试需能访问系统服务。中文字体测试使用本机可选字体 Arial Unicode，缺少字体时跳过。放置上游示例到 `build/official-example.xml` 后会额外验证 GB2312 兼容性。见[源码验证记录](Tests/source-1.8.0.txt)。
+在完整 Xcode 中打开 `Mobile/PDF Studio.xcodeproj`，选择 `PDF Studio` 方案和模拟器，按 ⌘U 运行引擎测试与界面测试。也可以在仓库根目录运行下面的命令，将 `模拟器UDID` 替换为本机 iPhone 或 iPad 模拟器的标识符。分别选两种设备测试紧凑布局和宽屏布局。
 
-已安装转换组件时，可以再运行 `bash Tests/office.sh`。测试环境还需安装 `python-docx` 和 `python-pptx`。脚本生成四种格式并混合导入，核对中文、表格、图片和幻灯片的位置、扩边合并、撤销重做与原文件完整性。常规回归不会下载转换组件。
+```sh
+xcrun simctl list devices available
+xcodebuild -project "Mobile/PDF Studio.xcodeproj" -scheme "PDF Studio" -destination "platform=iOS Simulator,id=模拟器UDID" test
+```
+
+构建未签名的通用 IPA 时，在仓库根目录运行 `bash Mobile/package.sh`。脚本会构建 Release 真机版本，检查设备架构、最低系统、iPhone 和 iPad 设备支持、许可与隐私清单，解压验证后写入 `dist/`。
+
+模拟器不能验证实体相机、Apple Pencil 的书写体验或真机签名安装。设备构建方式见[在 iPhone 和 iPad 上安装](#在-iphone-和-ipad-上安装)。
+
+### Mac
+
+安装完整 Xcode 后先运行 `bash Tests/test.sh`，该命令从源码编译并测试，不生成发布包。通过后执行 `bash build.sh --package-only`，构建脚本会核对源文件和已测程序的指纹。Mac 封装脚本在 `dist/` 生成 DMG 和校验文件，历史镜像移入 `dist/Archive.noindex/`。构建和启动测试使用 `build/Products.noindex/` 中的临时目录，退出时清理应用副本。首次封装前运行 `python3 -m pip install --target build/dmgtools dmgbuild==1.6.7`。可用 PYTHON 环境变量指定已安装测试依赖的同一 Python 解释器。`office-engine.sh` 在构建时准备 LibreOffice 26.8.4。优先复用符合指定版本和签名的本地副本，否则下载约 301 MB 的镜像，核验 SHA-256 和应用签名后缓存到 `build/Helpers/`。如要重新编译静态依赖，安装 CMake 3.31 后执行 `bash Vendor/rebuild.sh`，脚本会下载并校验两个上游源码包。
+
+`bash Tests/standalone.sh --source` 可检查当前开发二进制和依赖。正式封装后，`bash Tests/standalone.sh` 按 Info.plist 版本核对 SHA-256、只读挂载 DMG、复制比对后卸载、验证签名、启动退出和动态依赖，再清空 PATH 测试内置引擎。完整测试用 `bash Tests/test.sh`，测试端 Python 需要 pypdf、pypdfium2、reportlab、Pillow 和 cryptography，可用 PYTHON 环境变量指定解释器。Vision 测试需能访问系统服务。中文字体测试使用本机可选字体 Arial Unicode，缺少字体时跳过。放置上游示例到 `build/official-example.xml` 后会额外验证 GB2312 兼容性。见[发布审查](RELEASE_REVIEW.md)。
+
+准备好构建依赖后，可以再运行 `bash Tests/office.sh`。测试环境还需安装 `python-docx` 和 `python-pptx`。脚本生成四种格式并混合导入，核对中文、表格、图片和幻灯片的位置、扩边合并、撤销重做与原文件完整性。此步骤会使用构建时准备的内置引擎。
 
 `bash Tests/test.sh` 包含 MCP 协议和临时窗口的跨进程测试。还可以在测试环境里用 Python MCP SDK 验证工具调用。已运行 Office 测试时可在最后一行追加 `--office`。测试依赖不会打进应用。
 
@@ -213,4 +323,6 @@ PYTHONPATH=build/mcp-sdk python3 Tests/mcp_sdk.py build/Products.noindex/PDFStud
 
 随应用提供隔离的 CPython 3.12 运行时与字体处理所需模块。只在分析或嵌入字体时启动。普通页面边界操作仍由原生引擎处理。第三方组件及版本见[发布审查](RELEASE_REVIEW.md)。
 
-内含 [qpdf 12.4.3](https://github.com/qpdf/qpdf/releases/tag/v12.4.3) 和 IJG JPEG 9f。This software is based in part on the work of the Independent JPEG Group. 许可文件随应用保存在 Contents/Resources/Licenses。
+Mac 版附带的 LibreOffice 保留原有签名与许可，在应用包内的 `Contents/Helpers/LibreOffice.app/Contents/Resources/` 可查看 `LICENSE` 和 `NOTICE`。iPhone 和 iPad 版使用 [ZIPFoundation](Mobile/Studio/ZIPFoundation-LICENSE.txt) 读取 Office 文稿。
+
+Mac 版内含 [qpdf 12.4.3](https://github.com/qpdf/qpdf/releases/tag/v12.4.3) 和 IJG JPEG 9f。This software is based in part on the work of the Independent JPEG Group. 许可文件随应用保存在 Contents/Resources/Licenses。

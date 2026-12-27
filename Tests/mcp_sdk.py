@@ -55,6 +55,7 @@ async def check(client, root, office):
     async def reject(name, **args):
         result = await client.call_tool(name, args)
         assert result.isError and result.content[0].text, (name, args)
+        return result.content[0].text
 
     state = await call("pdf_workspace")
     assert state["workspace"] == "private" and state["documents"] == []
@@ -83,6 +84,45 @@ async def check(client, root, office):
     await reject("pdf_set_margins", right=True)
     await reject("pdf_set_margins", left=-128)
     print("PASS: private workspace, Unicode paths, selection, search and invalid inputs")
+
+    damaged = root / "damaged.pdf"
+    damaged.write_bytes(b"not a PDF")
+    long_pdf = root / "long.pdf"
+    make_pdf(long_pdf, ["Keyword"] * 102 + [""])
+    initial = await call("pdf_workspace")
+    await reject("pdf_import")
+    await reject("pdf_import", path=str(a), paths=[str(b)])
+    await reject("pdf_import", paths=[str(a), str(a)])
+    await reject("pdf_import", paths=[str(a), "relative.pdf"])
+    await reject("pdf_import", paths=[])
+    message = await reject("pdf_import", paths=[str(b), str(long_pdf), str(damaged)])
+    assert damaged.name in message and (await call("pdf_workspace")) == initial
+    batch = await call("pdf_import", paths=[str(long_pdf), str(a), str(b)])
+    assert batch["pageCount"] == 106 and batch["selectedId"] == bid
+    long_id = batch["documents"][0]["id"]
+    assert batch["documentIds"] == [long_id, aid, bid]
+    first_hits = await call("pdf_search", documentId=long_id, query="keyword")
+    assert first_hits["matchingPages"] == 102 and len(first_hits["hits"]) == 100
+    next_hits = await call("pdf_search", documentId=long_id, query="keyword", offset=first_hits["nextOffset"])
+    assert [item["page"] for item in next_hits["hits"]] == [101, 102] and "nextOffset" not in next_hits
+    await reject("pdf_search", query="Keyword", offset=-1)
+    blank = await call("pdf_page", documentId=long_id, page=103)
+    assert not blank["hasText"] and "pdf_process_scan" in blank["hint"]
+    await call("pdf_close", documentId=long_id)
+    await call("pdf_select", documentId=aid, page=2)
+    await reject("pdf_set_margins", documentId=aid, documentIds=[bid], right=12)
+    await reject("pdf_set_margins", documentIds=[aid, bid], right=12, pages="2")
+    assert (await call("pdf_workspace")) == initial
+    margins = await call("pdf_set_margins", documentIds=[aid, bid], right=12, pattern="dots")
+    assert margins["selectedId"] == aid and margins["page"] == 2
+    assert all(doc["design"]["edges"][2] == "12" for doc in margins["documents"])
+    single = root / "one.pdf"
+    await reject("pdf_export", documentId=aid, documentIds=[bid], path=str(single))
+    await call("pdf_export", documentId=bid, path=str(single))
+    assert PdfReader(single).pages[0].extract_text().strip() == "ThirdPage"
+    rolled_back = await call("pdf_history", action="undo")
+    assert not rolled_back["canUndo"] and rolled_back["documents"] == initial["documents"]
+    print("PASS: atomic batch import and design, preserved selection, single export, search pagination and OCR hint")
 
     await call("pdf_set_margins", documentId=aid, right=25.4, pattern="squares", gap=6, pages="1")
     page = await call("pdf_page", documentId=aid, page=1, preview=True)
@@ -135,6 +175,7 @@ async def check(client, root, office):
     print("PASS: reorder, duplicate, rotate, range export, compression and source preservation")
 
     if office:
+        assert state["officeInstalled"], "Missing bundled Office renderer"
         from docx import Document
         from pptx import Presentation
         from pptx.util import Pt
@@ -148,20 +189,27 @@ async def check(client, root, office):
         slide.shapes.add_textbox(Pt(20), Pt(20), Pt(300), Pt(60)).text = "OfficeSlide"
         slides = root / "课件.pptx"
         deck.save(slides)
-        ids = [(await call("pdf_import", path=str(p)))["id"] for p in (word, slides)]
+        chinese = Document()
+        chinese.add_paragraph("湖光与山脊  ·  观察记录")
+        chinese_file = root / "观察.docx"
+        chinese.save(chinese_file)
+        imported = await call("pdf_import", paths=[str(p) for p in (word, slides, chinese_file)])
+        ids = imported["documentIds"][:2]
+        assert "观察记录" in (await call("pdf_page"))["text"]
+        assert (await call("pdf_search", query="观察记录"))["matchingPages"] == 1
         out = root / "office.pdf"
         await call("pdf_export", documentIds=ids, path=str(out))
         pages = PdfReader(out).pages
         assert [p.extract_text().strip() for p in pages] == ["OfficeWord", "OfficeSlide"]
         assert pages[0].mediabox.height > pages[0].mediabox.width
         assert pages[1].mediabox.width > pages[1].mediabox.height
-        print("PASS: Office documents imported and exported through the SDK")
+        print("PASS: mixed Office batch, Chinese reading order and search, SDK export")
 
 
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path, help="PDFStudio executable or PDF Studio.app")
-    parser.add_argument("--office", action="store_true", help="Also test an already installed Office renderer")
+    parser.add_argument("--office", action="store_true", help="Also exercise the bundled offline Office renderer")
     args = parser.parse_args()
     binary = args.binary.resolve()
     if binary.suffix == ".app":
@@ -172,12 +220,6 @@ async def main():
         root = Path(tmp)
         home = root / "home"
         home.mkdir()
-        if args.office:
-            for relative in ("Library/Application Support/PDF Studio/PlugIns", "Applications/LibreOffice.app"):
-                target = Path.home() / relative
-                if target.is_dir():
-                    (home / relative).parent.mkdir(parents=True, exist_ok=True)
-                    (home / relative).symlink_to(target, target_is_directory=True)
         server = StdioServerParameters(
             command=str(binary), args=["--mcp"], cwd=root,
             env={"HOME": str(home), "CFFIXED_USER_HOME": str(home), "TMPDIR": tmp},

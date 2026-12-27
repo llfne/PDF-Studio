@@ -1,0 +1,393 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		FF63FAC4076C9D27B0D6EA9F = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "../Sources/Geometry.swift";
+			sourceTree = "<group>";
+		};
+		8151325DCDBAE9E0FF95F9F9 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "image.pdf";
+			path = "../Resources/山海手记.pdf";
+			sourceTree = "<group>";
+		};
+		A28100FA6A50A3CBD5DD6B7E = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "image.png";
+			path = "../docs/stillwater.png";
+			sourceTree = "<group>";
+		};
+		0112DAE3F84CB4DF5179BE01 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.plist.xml";
+			path = "Info.plist";
+			sourceTree = "<group>";
+		};
+		5B23BD71B38CD85F466BBB9D = {
+			isa = "PBXFileSystemSynchronizedRootGroup";
+			path = "Studio";
+			sourceTree = "<group>";
+		};
+		39FDEC1194D94212B871A28B = {
+			isa = "PBXFileSystemSynchronizedRootGroup";
+			path = "Tests";
+			sourceTree = "<group>";
+		};
+		8D5093D2C263EEDEAE2010BE = {
+			isa = "PBXFileSystemSynchronizedRootGroup";
+			path = "UITests";
+			sourceTree = "<group>";
+		};
+		F859C027388D665D2A90CAD9 = {
+			isa = "XCLocalSwiftPackageReference";
+			relativePath = "Vendor/ZIPFoundation";
+		};
+		5C00F4E4CFACC6385BC8019D = {
+			isa = "PBXFileReference";
+			explicitFileType = "wrapper.application";
+			includeInIndex = 0;
+			path = "PDFStudioMobile.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		DBDCA877294159349B133F7D = {
+			isa = "XCSwiftPackageProductDependency";
+			productName = "ZIPFoundation";
+		};
+		4BF193E6D61B74449EAF0901 = {
+			isa = "PBXBuildFile";
+			fileRef = FF63FAC4076C9D27B0D6EA9F;
+		};
+		E6F17E8FB8B808E3E60D2B89 = {
+			isa = "PBXSourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = ( 4BF193E6D61B74449EAF0901 );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CB04CAFA0FC0BB137A8EAF2A = {
+			isa = "PBXBuildFile";
+			productRef = DBDCA877294159349B133F7D;
+		};
+		AB74E05705B1B310CFE7D105 = {
+			isa = "PBXFrameworksBuildPhase";
+			buildActionMask = 2147483647;
+			files = ( CB04CAFA0FC0BB137A8EAF2A );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		15286A0C3B8DF089D7C8B8D4 = {
+			isa = "PBXBuildFile";
+			fileRef = 8151325DCDBAE9E0FF95F9F9;
+		};
+		EBDF74452F71ABB2646F433A = {
+			isa = "PBXBuildFile";
+			fileRef = A28100FA6A50A3CBD5DD6B7E;
+		};
+		302C7F42F3067E2DA9A16E2A = {
+			isa = "PBXResourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = ( 15286A0C3B8DF089D7C8B8D4, EBDF74452F71ABB2646F433A );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD1841A6265DF512DFD6A253 = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.llfne.pdfstudio.mobile";
+				GENERATE_INFOPLIST_FILE = "YES";
+				INFOPLIST_FILE = "Info.plist";
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				SUPPORTS_MACCATALYST = "NO";
+			};
+		};
+		1AF54DCD6B3CD9F3BF95B3AE = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.llfne.pdfstudio.mobile";
+				GENERATE_INFOPLIST_FILE = "YES";
+				INFOPLIST_FILE = "Info.plist";
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				SUPPORTS_MACCATALYST = "NO";
+			};
+		};
+		B319E9D379A63296B93C8663 = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ( CD1841A6265DF512DFD6A253, 1AF54DCD6B3CD9F3BF95B3AE );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		C5A8EC02447CD188BFDB71D1 = {
+			isa = "PBXNativeTarget";
+			buildConfigurationList = B319E9D379A63296B93C8663;
+			buildPhases = ( E6F17E8FB8B808E3E60D2B89, AB74E05705B1B310CFE7D105, 302C7F42F3067E2DA9A16E2A );
+			buildRules = (  );
+			dependencies = (  );
+			packageProductDependencies = ( DBDCA877294159349B133F7D );
+			fileSystemSynchronizedGroups = ( 5B23BD71B38CD85F466BBB9D );
+			name = "PDFStudioMobile";
+			productName = "PDFStudioMobile";
+			productReference = 5C00F4E4CFACC6385BC8019D;
+			productType = "com.apple.product-type.application";
+		};
+		5C87088DF04A1BBD19E05A86 = {
+			isa = "PBXFileReference";
+			explicitFileType = "wrapper.cfbundle";
+			includeInIndex = 0;
+			path = "EngineTests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		E68D709E16A62F0FE4436E3F = {
+			isa = "XCSwiftPackageProductDependency";
+			productName = "ZIPFoundation";
+		};
+		0316CD2683930A8035FD8224 = {
+			isa = "PBXSourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74B0EAA3FB6D23655019AA72 = {
+			isa = "PBXBuildFile";
+			productRef = E68D709E16A62F0FE4436E3F;
+		};
+		2846493214440A045B7EF64D = {
+			isa = "PBXFrameworksBuildPhase";
+			buildActionMask = 2147483647;
+			files = ( 74B0EAA3FB6D23655019AA72 );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7161CE5C80627DE3A8D63409 = {
+			isa = "PBXResourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB977BBE5F9C2986A8B67C57 = {
+			isa = "PBXContainerItemProxy";
+			containerPortal = DC76E9F0C0006E8F919E0C51;
+			proxyType = 1;
+			remoteGlobalIDString = C5A8EC02447CD188BFDB71D1;
+			remoteInfo = "PDFStudioMobile";
+		};
+		8504BA9AC5B1847D4653B4F5 = {
+			isa = "PBXTargetDependency";
+			target = C5A8EC02447CD188BFDB71D1;
+			targetProxy = FB977BBE5F9C2986A8B67C57;
+		};
+		8C47D2C36913C64742E0A294 = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.llfne.pdfstudio.mobile.EngineTests";
+				GENERATE_INFOPLIST_FILE = "YES";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PDFStudioMobile.app/PDFStudioMobile";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+			};
+		};
+		B1955F686EE26D5A32B8EA43 = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.llfne.pdfstudio.mobile.EngineTests";
+				GENERATE_INFOPLIST_FILE = "YES";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PDFStudioMobile.app/PDFStudioMobile";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+			};
+		};
+		15AD06F02BF07C6BF41F5377 = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ( 8C47D2C36913C64742E0A294, B1955F686EE26D5A32B8EA43 );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		CDED7A65C177447E36042E29 = {
+			isa = "PBXNativeTarget";
+			buildConfigurationList = 15AD06F02BF07C6BF41F5377;
+			buildPhases = ( 0316CD2683930A8035FD8224, 2846493214440A045B7EF64D, 7161CE5C80627DE3A8D63409 );
+			buildRules = (  );
+			dependencies = ( 8504BA9AC5B1847D4653B4F5 );
+			packageProductDependencies = ( E68D709E16A62F0FE4436E3F );
+			fileSystemSynchronizedGroups = ( 39FDEC1194D94212B871A28B );
+			name = "EngineTests";
+			productName = "EngineTests";
+			productReference = 5C87088DF04A1BBD19E05A86;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D8D63BA5C10C72D2C312F313 = {
+			isa = "PBXFileReference";
+			explicitFileType = "wrapper.cfbundle";
+			includeInIndex = 0;
+			path = "StudioUITests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		D25BB09EDF7D07F62A074799 = {
+			isa = "PBXSourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B2A6645B491313053C77C6EF = {
+			isa = "PBXFrameworksBuildPhase";
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		403589DF37CAF9F9BDBA398D = {
+			isa = "PBXResourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DF3EF4F16D9309B40466DAA5 = {
+			isa = "PBXContainerItemProxy";
+			containerPortal = DC76E9F0C0006E8F919E0C51;
+			proxyType = 1;
+			remoteGlobalIDString = C5A8EC02447CD188BFDB71D1;
+			remoteInfo = "PDFStudioMobile";
+		};
+		5F9B7DFB9708B8692FF1D6B5 = {
+			isa = "PBXTargetDependency";
+			target = C5A8EC02447CD188BFDB71D1;
+			targetProxy = DF3EF4F16D9309B40466DAA5;
+		};
+		12292FDD2A27FA4F3F757A1E = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.llfne.pdfstudio.mobile.StudioUITests";
+				GENERATE_INFOPLIST_FILE = "YES";
+				TEST_TARGET_NAME = "PDFStudioMobile";
+			};
+		};
+		42C54762E9630D7003642FFA = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.llfne.pdfstudio.mobile.StudioUITests";
+				GENERATE_INFOPLIST_FILE = "YES";
+				TEST_TARGET_NAME = "PDFStudioMobile";
+			};
+		};
+		7416E2AE3EF4D9C487D94F61 = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ( 12292FDD2A27FA4F3F757A1E, 42C54762E9630D7003642FFA );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		12450A966659BEBDAF825361 = {
+			isa = "PBXNativeTarget";
+			buildConfigurationList = 7416E2AE3EF4D9C487D94F61;
+			buildPhases = ( D25BB09EDF7D07F62A074799, B2A6645B491313053C77C6EF, 403589DF37CAF9F9BDBA398D );
+			buildRules = (  );
+			dependencies = ( 5F9B7DFB9708B8692FF1D6B5 );
+			packageProductDependencies = (  );
+			fileSystemSynchronizedGroups = ( 8D5093D2C263EEDEAE2010BE );
+			name = "StudioUITests";
+			productName = "StudioUITests";
+			productReference = D8D63BA5C10C72D2C312F313;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		FBDC4F23F93125BBEEAE800C = {
+			isa = "PBXGroup";
+			children = ( 5C00F4E4CFACC6385BC8019D, 5C87088DF04A1BBD19E05A86, D8D63BA5C10C72D2C312F313 );
+			name = "Products";
+			sourceTree = "<group>";
+		};
+		B28B7AF69320201D1CF206EB = {
+			isa = "PBXGroup";
+			children = ( 5B23BD71B38CD85F466BBB9D, 39FDEC1194D94212B871A28B, 8D5093D2C263EEDEAE2010BE, FF63FAC4076C9D27B0D6EA9F, 8151325DCDBAE9E0FF95F9F9, A28100FA6A50A3CBD5DD6B7E, 0112DAE3F84CB4DF5179BE01, FBDC4F23F93125BBEEAE800C );
+			sourceTree = "<group>";
+		};
+		97BCE32829B4D14CF745FD11 = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				SDKROOT = "iphoneos";
+				IPHONEOS_DEPLOYMENT_TARGET = "16.0";
+				SWIFT_VERSION = "5.0";
+				SWIFT_EMIT_LOC_STRINGS = "YES";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				CODE_SIGN_STYLE = "Automatic";
+				MARKETING_VERSION = "2.0.0";
+				CURRENT_PROJECT_VERSION = "10";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ONLY_ACTIVE_ARCH = "YES";
+				DEBUG_INFORMATION_FORMAT = "dwarf";
+				ENABLE_TESTABILITY = "YES";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+			};
+		};
+		1E275A08B400AEFBBAC0E767 = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				SDKROOT = "iphoneos";
+				IPHONEOS_DEPLOYMENT_TARGET = "16.0";
+				SWIFT_VERSION = "5.0";
+				SWIFT_EMIT_LOC_STRINGS = "YES";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				CODE_SIGN_STYLE = "Automatic";
+				MARKETING_VERSION = "2.0.0";
+				CURRENT_PROJECT_VERSION = "10";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_TESTABILITY = "NO";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+			};
+		};
+		6110997A539E060899AD584B = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ( 97BCE32829B4D14CF745FD11, 1E275A08B400AEFBBAC0E767 );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		DC76E9F0C0006E8F919E0C51 = {
+			isa = "PBXProject";
+			attributes = {
+				BuildIndependentTargetsInParallel = "YES";
+				TargetAttributes = {
+					CDED7A65C177447E36042E29 = {
+						TestTargetID = C5A8EC02447CD188BFDB71D1;
+					};
+					12450A966659BEBDAF825361 = {
+						TestTargetID = C5A8EC02447CD188BFDB71D1;
+					};
+				};
+			};
+			buildConfigurationList = 6110997A539E060899AD584B;
+			developmentRegion = "zh-Hans";
+			knownRegions = ( "zh-Hans", "Base", "en" );
+			mainGroup = B28B7AF69320201D1CF206EB;
+			packageReferences = ( F859C027388D665D2A90CAD9 );
+			productRefGroup = FBDC4F23F93125BBEEAE800C;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( C5A8EC02447CD188BFDB71D1, CDED7A65C177447E36042E29, 12450A966659BEBDAF825361 );
+			preferredProjectObjectVersion = 77;
+		};
+	};
+	rootObject = DC76E9F0C0006E8F919E0C51;
+}

@@ -1,0 +1,30 @@
+PDF Studio 2.0.0 (10) | 2026-12-28 | arm64 | macOS 27.3.1 | Xcode 27.3
+PDF-Studio-2.0.0-arm64.dmg | 350,427,261 bytes
+SHA-256 65f7dc9401a0c1dc05f616cf5552c169a4f032ecc5fe2e4e1bdac80d71921078
+PDF-Studio-2.0.0-iOS-unsigned.ipa | 2,319,936 bytes
+SHA-256 5d1e92a83b438b73922251406ef189b697e1752d7f84a773fe69ec00fcbbbc5e
+
+Mac
+bash Tests/test.sh | exit 0 | 80 PASS lines including setup
+bash Tests/office.sh | exit 0 | 5 PASS lines for built-in LibreOffice 26.8.4.1
+Tests/mcp_sdk.py --office | exit 0 | 7 PASS lines with the official Python client
+bash build.sh --package-only | exit 0 | verified fingerprint of tested inputs and binaries
+bash Tests/standalone.sh --install-local | passed during packaging
+Checked read-only DMG, copy, symlinks, deep signature, launch, empty PATH and installed app.
+Tested private workspace isolation, cross-process window consent, revocation and undo.
+Installed release exercised via stdio using the Codex registration. The 22 calls include
+one expected overwrite refusal. Batch DOCX / PPTX / PDF / scan import, OCR, search,
+reorder, undo, redo, numbering, lossless compression, unified grid, previews, export,
+reimport, search and close. Seven output pages verified independently with pypdf.
+All inputs unchanged. Reading order of raw extracted Chinese text can vary by reader.
+
+Mobile
+Xcode test | iOS 27.3 | iPhone 17 and iPad Pro 11-inch (M5) simulators
+Each passed 12 unit tests and 1 end-to-end UI test through the share sheet.
+bash Mobile/package.sh | passed | iPhoneOS arm64, unsigned, deployment target 16.0,
+device families 1 and 2, bundled sample, assets, privacy manifests and MIT notice.
+No physical device, iOS 16 runtime, camera or Apple Pencil validation.
+
+Web
+Chromium | 10 viewport widths from 320 to 1920 | layout, screenshot zoom, stationery,
+navigation, gallery, MCP client configuration and copy, link and resource checks.

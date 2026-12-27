@@ -80,7 +80,6 @@
 "导入文稿或图片" = "Import files";
 "导入文稿或图片…" = "Import files…";
 "选择 PDF、Word、PPT 或图片  ⌘O" = "Choose PDF, Word, PowerPoint or image files  ⌘O";
-"Office 转换组件…" = "Office converter…";
 "🌟 去 GitHub 点个 Star" = "🌟 Star us on GitHub";
 "去 GitHub 点个 Star" = "Star us on GitHub";
 "打开 PDF Studio 项目主页" = "Open PDF Studio on GitHub";
@@ -180,3 +179,4 @@
 "开启 MCP 窗口控制…" = "Enable MCP Window Control…";
 "复制 MCP 客户端配置" = "Copy MCP Client Configuration";
 "智能体接入指南" = "Agent Setup Guide";
+"复制本页图片" = "Copy Page as Image";

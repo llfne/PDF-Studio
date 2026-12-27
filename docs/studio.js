@@ -57,7 +57,7 @@ el('reset').onclick = () => {
 choose(2);
 function setOptions(open){
   el('controls').hidden=!open;
-  document.querySelector('.hero').classList.toggle('options-open',open);
+  document.querySelector('.demo').classList.toggle('options-open',open);
   if(open) el('controls').scrollIntoView({block:'nearest'});
   el('options').setAttribute('aria-expanded',String(open));
 }
@@ -71,7 +71,7 @@ function toggleNav(open) {
 menu.onclick=()=>toggleNav(!el('nav').classList.contains('open'));
 document.addEventListener('click',event=>{
   if (!event.target.closest('.menu')) toggleNav(false);
-  if (!event.target.closest('.toolbar')) setOptions(false);
+  if (!event.target.closest('.demo')) setOptions(false);
 });
 document.addEventListener('keydown',event=>{
   if(event.key!=='Escape') return;
@@ -102,13 +102,25 @@ buttons('.modes',(index,button)=>{
   caption.querySelector('a').hidden=index!==0;
 });
 const dialog=el('lightbox');
-el('preview').onclick=()=>{
-  const image=dialog.querySelector('img');
-  image.src=el('screen').src;
-  image.alt=el('screen').alt;
-  dialog.showModal();
+const zoomed=dialog.querySelector('img');
+document.querySelectorAll('[data-zoom]').forEach(button=>{
+  button.onclick=()=>{
+    const image=button.querySelector('img');
+    zoomed.src=image.src;
+    zoomed.alt=image.alt;
+    dialog.showModal();
+  };
+});
+dialog.onclick=event=>{
+  if(event.target!==zoomed) return dialog.close();
+  const rect=zoomed.getBoundingClientRect();
+  const x=(event.clientX-rect.left)/rect.width;
+  const y=(event.clientY-rect.top)/rect.height;
+  zoomed.classList.toggle('full-size');
+  dialog.scrollLeft=x*zoomed.clientWidth-dialog.clientWidth/2;
+  dialog.scrollTop=y*zoomed.clientHeight-dialog.clientHeight/2;
 };
-dialog.onclick=event=>{if(event.target===dialog||event.target.closest('button')) dialog.close()};
+dialog.onclose=()=>zoomed.classList.remove('full-size');
 
 const cli=el('code').textContent;
 const config={mcpServers:{pdf_studio:{command:'/Applications/PDF Studio.app/Contents/MacOS/PDFStudio',args:['--mcp']}}};

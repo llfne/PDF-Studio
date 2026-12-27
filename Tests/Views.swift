@@ -45,6 +45,18 @@ import SwiftUI
         model.recipe = Recipe(
             edges: ["0", "0", "80", "0"],
             note: NotePaper(pattern: .squares, stock: .cotton, gap: 6, base: Stock.cotton.tint))
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        model.copyPageImage(to: board)
+        let deadline = Date().addingTimeInterval(20)
+        while !model.busy.isEmpty && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.03))
+        }
+        guard let data = board.data(forType: .png), let image = NSBitmapImageRep(data: data),
+            image.pixelsHigh == 2400, abs(image.pixelsWide - 2343) <= 2 else {
+            throw Problem("本页成品复制失败 " + model.notice)
+        }
+        print("PASS: copy designed page as PNG to an isolated pasteboard, correct 290 × 297 ratio")
         model.viewMode = .final
         try render("paper", Content(model: model), 1240, 816)
         model.showPaper = true

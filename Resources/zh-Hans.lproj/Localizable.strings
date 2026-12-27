@@ -80,7 +80,6 @@
 "导入文稿或图片" = "导入文稿或图片";
 "导入文稿或图片…" = "导入文稿或图片…";
 "选择 PDF、Word、PPT 或图片  ⌘O" = "选择 PDF、Word、PPT 或图片  ⌘O";
-"Office 转换组件…" = "Office 转换组件…";
 "🌟 去 GitHub 点个 Star" = "🌟 去 GitHub 点个 Star";
 "去 GitHub 点个 Star" = "去 GitHub 点个 Star";
 "打开 PDF Studio 项目主页" = "打开 PDF Studio 项目主页";
@@ -180,3 +179,4 @@
 "开启 MCP 窗口控制…" = "开启 MCP 窗口控制…";
 "复制 MCP 客户端配置" = "复制 MCP 客户端配置";
 "智能体接入指南" = "智能体接入指南";
+"复制本页图片" = "复制本页图片";

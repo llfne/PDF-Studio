@@ -1,5 +1,4 @@
 import AppKit
-import CryptoKit
 import UniformTypeIdentifiers
 
 enum OfficeImport {
@@ -9,20 +8,21 @@ enum OfficeImport {
         url.isFileURL && extensions.contains(url.pathExtension.lowercased())
     }
 
-    // Keep the optional renderer outside the signed PDF Studio bundle.
-    static let version = "26.8.4"
-    private static let checksum = "f12ba7fd6704a3c18b0db57aeccdb6b2e7f5dd324226450866ac2c5ceaf0c5ae"
-    private static let plugin = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("PDF Studio/PlugIns/LibreOffice-\(version).app")
+    // Never search a user's Applications directory or an older external
+    // plug-in. Development binaries mirror Contents/Helpers beside the binary.
     private static func binary(_ app: URL) -> URL { app.appendingPathComponent("Contents/MacOS/soffice") }
-    static var installed: URL? {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        return [
-            plugin, URL(fileURLWithPath: "/Applications/LibreOffice.app"),
-            home.appendingPathComponent("Applications/LibreOffice.app"),
-        ].first {
-            FileManager.default.isExecutableFile(atPath: binary($0).path)
+    static var renderer: URL? {
+        let bundle = Bundle.main.bundleURL
+        let root = bundle.pathExtension == "app" ? bundle.appendingPathComponent("Contents") : bundle
+        let app = root.appendingPathComponent("Helpers/LibreOffice.app")
+        guard FileManager.default.isExecutableFile(atPath: binary(app).path) else { return nil }
+        if bundle.pathExtension == "app"
+            && app.resolvingSymlinksInPath().path
+                != root.resolvingSymlinksInPath().appendingPathComponent("Helpers/LibreOffice.app").path
+        {
+            return nil
         }
+        return app
     }
 
     private static func launch(_ executable: URL, _ args: [String], fonts: URL? = nil) throws -> Process {
@@ -49,8 +49,7 @@ enum OfficeImport {
     }
 
     private static func run(
-        _ executable: URL, _ args: [String], seconds: Int, fonts: URL? = nil,
-        progress: (() async -> Void)? = nil
+        _ executable: URL, _ args: [String], seconds: Int, fonts: URL? = nil
     ) async throws -> Bool {
         try Task.checkCancellation()
         let process = try launch(executable, args, fonts: fonts)
@@ -59,110 +58,25 @@ enum OfficeImport {
             if Task.isCancelled || ContinuousClock.now >= deadline {
                 stop(process)
                 try Task.checkCancellation()
-                throw Problem("操作超时，请检查网络或文件内容后重试。")
+                throw Problem("操作超时，请检查文件内容后重试。")
             }
-            await progress?()
             try? await Task.sleep(for: .milliseconds(150))
         }
         try Task.checkCancellation()
         return process.terminationStatus == 0
     }
 
-    private static func verify(_ app: URL) async throws {
+    static func prepare(status: @escaping @MainActor (String) -> Void) async throws -> URL {
+        guard let app = renderer else { throw Problem("应用缺少内置 Office 转换引擎，请重新复制完整的 PDF Studio。") }
+        await status("正在验证内置 Office 转换引擎…")
         let requirement =
             #"anchor apple generic and identifier "org.libreoffice.script" and certificate leaf[subject.OU] = "7P5S3ZLCN7""#
         guard
             try await run(
                 URL(fileURLWithPath: "/usr/bin/codesign"),
                 ["--verify", "--strict", "--deep", "-R=" + requirement, app.path], seconds: 90)
-        else { throw Problem("LibreOffice 签名验证失败。请移除损坏的组件，重新安装官方版本。") }
-    }
-
-    typealias Status = @MainActor (String) -> Void
-    static func prepare(allowInstall: Bool = true, status: @escaping Status) async throws -> URL {
-        if let app = installed {
-            await status("正在验证 Office 转换组件…")
-            try await verify(app)
-            return app
-        }
-        guard allowInstall else {
-            throw Problem("请先在 PDF Studio 的「帮助 → Office 转换组件」中安装 LibreOffice。")
-        }
-        let temp = try RevisionFolder()
-        defer { withExtendedLifetime(temp) {} }
-        let disk = temp.url.appendingPathComponent("LibreOffice.dmg")
-        let path = "\(version)/mac/aarch64/LibreOffice_\(version)_MacOS_aarch64.dmg"
-        // The preferred mirror can be unreachable even when the release is still available.
-        let mirrors = [
-            "https://download.documentfoundation.org/libreoffice/stable/",
-            "https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/",
-            "https://ftp.osuosl.org/pub/tdf/libreoffice/stable/",
-            "https://downloadarchive.documentfoundation.org/libreoffice/old/",
-        ]
-        for (index, base) in mirrors.enumerated() {
-            try? FileManager.default.removeItem(at: disk)
-            let label = index == 0 ? "正在下载 Office 转换组件" : "正在从备用站点下载组件"
-            var lastMB: Int64 = -1
-            let args = [
-                "-q", "--fail", "--location", "--proto", "=https", "--connect-timeout", "25",
-                "--max-filesize", "301000000", "--speed-limit", "1024", "--speed-time", "60",
-                "--output", disk.path, base + path,
-            ]
-            if try await run(
-                URL(fileURLWithPath: "/usr/bin/curl"), args, seconds: 1800,
-                progress: {
-                    let mb = ((try? FileStamp(disk).size) ?? 0) / 1_000_000
-                    if lastMB != mb {
-                        lastMB = mb
-                        await status("\(label) · \(mb) / 301 MB")
-                    }
-                }), (try? FileStamp(disk).size) == 300_784_028
-            {
-                await status("正在校验并安装 LibreOffice…")
-                return try await install(disk)
-            }
-        }
-        throw Problem("下载失败，请检查网络重试，或将官网的 LibreOffice 安装到「应用程序」后重新导入。")
-    }
-
-    static func install(_ disk: URL) async throws -> URL {
-        let file = try FileHandle(forReadingFrom: disk)
-        defer { try? file.close() }
-        var digest = SHA256()
-        while let chunk = try file.read(upToCount: 1_048_576), !chunk.isEmpty {
-            try Task.checkCancellation()
-            digest.update(data: chunk)
-        }
-        guard digest.finalize().map({ String(format: "%02x", $0) }).joined() == checksum else {
-            throw Problem("安装包校验失败，未安装。请重新下载。")
-        }
-        let fm = FileManager.default
-        let parent = plugin.deletingLastPathComponent()
-        let stage = parent.appendingPathComponent(".install-\(UUID()).noindex")
-        let mount = stage.appendingPathComponent("volume")
-        let copy = stage.appendingPathComponent("LibreOffice.app")
-        try fm.createDirectory(
-            at: mount, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        let tool = URL(fileURLWithPath: "/usr/bin/hdiutil")
-        // Finish mounting before responding to cancellation so the volume can always be detached.
-        var mounted = false
-        defer {
-            if mounted, let detach = try? launch(tool, ["detach", mount.path]) {
-                detach.waitUntilExit()
-                mounted = detach.terminationStatus != 0
-            }
-            if !mounted { try? fm.removeItem(at: stage) }
-        }
-        let attach = try launch(tool, ["attach", "-readonly", "-nobrowse", "-mountpoint", mount.path, disk.path])
-        attach.waitUntilExit()
-        guard attach.terminationStatus == 0 else { throw Problem("无法挂载 LibreOffice 安装包。") }
-        mounted = true
-        try Task.checkCancellation()
-        try fm.copyItem(at: mount.appendingPathComponent("LibreOffice.app"), to: copy)
-        try await verify(copy)
-        try Task.checkCancellation()
-        try fm.moveItem(at: copy, to: plugin)
-        return plugin
+        else { throw Problem("内置 Office 转换引擎签名验证失败，请重新复制完整的 PDF Studio。") }
+        return app
     }
 
     // Headless LibreOffice uses Fontconfig, which on macOS may only see its bundled fonts.
@@ -243,44 +157,5 @@ enum OfficeImport {
         else { throw Problem("无法转换。请检查文档是否损坏或受密码保护，或从原应用导出 PDF。") }
         try Task.checkCancellation()
         try fm.moveItem(at: result, to: target)
-    }
-}
-
-extension Studio {
-    func confirmOfficeInstall() -> Bool {
-        let alert = NSAlert()
-        alert.messageText = "安装 Word 和 PPT 转换组件？"
-        alert.informativeText =
-            "从 LibreOffice 官方镜像下载约 301 MB，安装后占用约 850 MB。仅首次安装需要联网，文档在本机转成 PDF。缺少字体或复杂版式可能影响分页与位置，请预览核对。"
-        alert.addButton(withTitle: "下载并安装")
-        alert.addButton(withTitle: "取消")
-        return alert.runModal() == .alertFirstButtonReturn
-    }
-
-    func manageOffice() {
-        guard busy.isEmpty, !tools else { return }
-        if let app = OfficeImport.installed {
-            let alert = NSAlert()
-            alert.messageText = "已找到 LibreOffice 转换组件"
-            alert.informativeText = "拖入 DOC、DOCX、PPT 或 PPTX 即可自动转成 PDF。\n\n" + app.path
-            alert.addButton(withTitle: "好")
-            alert.addButton(withTitle: "在访达中显示")
-            if alert.runModal() == .alertSecondButtonReturn {
-                NSWorkspace.shared.activateFileViewerSelecting([app])
-            }
-            return
-        }
-        guard confirmOfficeInstall() else { return }
-        result = nil
-        busy = "正在准备下载…"
-        task = Task {
-            defer { finish() }
-            do {
-                _ = try await OfficeImport.prepare { self.busy = $0 }
-                notice = "转换组件已安装，可以导入 Word 和 PPT 了。"
-            } catch is CancellationError {
-                return
-            } catch { notice = error.localizedDescription }
-        }
     }
 }

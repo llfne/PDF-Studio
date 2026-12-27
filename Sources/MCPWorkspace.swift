@@ -76,8 +76,10 @@ import UniformTypeIdentifiers
         var state: JSONObject = [
             "workspace": live ? "window" : "private", "documents": model.files.map(describe),
             "canUndo": !model.past.isEmpty, "canRedo": !model.future.isEmpty,
-            "officeInstalled": OfficeImport.installed != nil,
+            "officeInstalled": OfficeImport.renderer != nil,
         ]
+        if let undo = model.past.last { state["undoName"] = undo.name }
+        if let redo = model.future.last { state["redoName"] = redo.name }
         if let file = model.current {
             state["selectedId"] = file.id.uuidString
             state["page"] = model.number + 1
@@ -95,8 +97,29 @@ import UniformTypeIdentifiers
         return f
     }
 
-    private func path(_ args: JSONObject, output: Bool) throws -> URL {
-        guard let path = args["path"] as? String, path.hasPrefix("/"), !path.hasSuffix("/") else {
+    private func documents(_ args: JSONObject) throws -> [Source] {
+        guard let ids = args["documentIds"] as? [String] else {
+            return [try document(args["documentId"] as? String)]
+        }
+        let files = try ids.map { try document($0) }
+        guard Set(files.map(\.id)).count == files.count else { throw Problem("列表中有重复的文稿 ID。") }
+        return files
+    }
+
+    private func batchResult(_ files: [Source]) -> MCPResult {
+        var info: JSONObject = [
+            "documents": files.map(describe), "documentIds": files.map { $0.id.uuidString },
+            "pageCount": files.reduce(0) { $0 + $1.pages.count },
+        ]
+        if let current = model.current {
+            info["selectedId"] = current.id.uuidString
+            info["page"] = model.number + 1
+        }
+        return MCPResult(info)
+    }
+
+    private func path(_ path: String, output: Bool) throws -> URL {
+        guard path.hasPrefix("/"), !path.hasSuffix("/") else {
             throw Problem("请提供本机文件的绝对路径。")
         }
         let url = URL(fileURLWithPath: path, isDirectory: false)
@@ -116,19 +139,60 @@ import UniformTypeIdentifiers
         return url
     }
 
+    private func importDocuments(_ args: JSONObject) async throws -> MCPResult {
+        let paths = args["paths"] as? [String] ?? [args["path"] as? String ?? ""]
+        let batch = args["paths"] != nil
+        var seen = Set<URL>()
+        let urls = try paths.enumerated().map { index, value -> URL in
+            do {
+                let url = try path(value, output: false)
+                guard seen.insert(url.standardizedFileURL).inserted else { throw Problem("重复的文稿路径。") }
+                return url
+            } catch {
+                throw Problem("第 \(index+1) 项 · \(error.localizedDescription)")
+            }
+        }
+        // Stage conversions privately. A bad file or cancellation must not leave
+        // partial changes in the window, its history, or its session manifest.
+        let staging = Studio(isolated: true)
+        let original = model.files
+        staging.files = original
+        var office: URL?
+        var imported = [Source]()
+        for (index, url) in urls.enumerated() {
+            try Task.checkCancellation()
+            do {
+                if !staging.selectLoaded(url) {
+                    let isOffice = OfficeImport.accepts(url)
+                    if isOffice && office == nil {
+                        office = try await OfficeImport.prepare { model.busy = $0 }
+                    }
+                    model.busy = "正在导入 \(index+1)/\(urls.count) · \(url.lastPathComponent)"
+                    try await staging.importSource(url, office: isOffice ? office : nil, interactive: false)
+                }
+                guard let file = staging.current, file.original == url else { throw Problem("无法读取文稿。") }
+                imported.append(file)
+            } catch is CancellationError { throw CancellationError() } catch {
+                throw Problem("第 \(index+1) 项「\(url.lastPathComponent)」导入失败，工作区未更改。\(error.localizedDescription)")
+            }
+        }
+        try Task.checkCancellation()
+        for file in imported { try file.check() }
+        guard model.files.map(\.contentID) == original.map(\.contentID) else {
+            throw Problem("导入期间工作区已更改，请检查文稿列表后重试。")
+        }
+        for (old, next) in zip(original, staging.files) where old.contentID != next.contentID {
+            model.forget(old.id, removing: false)
+        }
+        model.files = staging.files
+        model.select(imported.last)
+        return batch ? batchResult(imported) : MCPResult(describe(imported[0]))
+    }
+
     private func perform(_ name: String, _ args: JSONObject) async throws -> MCPResult {
         try Task.checkCancellation()
-        if name == "pdf_import" {
-            let url = try path(args, output: false)
-            if !model.selectLoaded(url) {
-                var office: URL?
-                if OfficeImport.accepts(url) {
-                    office = try await OfficeImport.prepare(allowInstall: false) { model.busy = $0 }
-                }
-                try await model.importSource(url, office: office, interactive: false)
-            }
-            return MCPResult(describe(try document(nil)))
-        }
+        if name == "pdf_import" { return try await importDocuments(args) }
+        if name == "pdf_set_margins" { return try setMargins(args) }
         if name == "pdf_export" { return try await export(args) }
         let file = try document(args["documentId"] as? String)
         if name == "pdf_close" {
@@ -152,31 +216,16 @@ import UniformTypeIdentifiers
                 offset: args["textOffset"] as? Int ?? 0)
         case "pdf_search":
             let hits = try await Self.search(file, query: args["query"] as? String ?? "")
-            return MCPResult([
-                "matchingPages": hits.count,
-                "hits": hits.prefix(100).map {
+            let offset = args["offset"] as? Int ?? 0
+            let slice = hits.dropFirst(offset).prefix(100)
+            var result: JSONObject = [
+                "id": file.id.uuidString, "matchingPages": hits.count, "offset": offset,
+                "hits": slice.map {
                     ["page": $0.id + 1, "count": $0.count, "excerpt": $0.excerpt] as JSONObject
                 },
-            ])
-        case "pdf_set_margins":
-            let edges = ["left", "top", "right", "bottom"].map { (args[$0] as? NSNumber)?.stringValue ?? "0" }
-            let pages = args["pages"] as? String
-            let pattern = Ruling.allCases.first { String(describing: $0) == args["pattern"] as? String } ?? .plain
-            let note = pattern == .plain ? nil : NotePaper(pattern: pattern, gap: args["gap"] as? Double ?? 6)
-            let recipe = Recipe(
-                edges: edges, mirror: args["mirror"] as? Bool ?? false,
-                scope: pages == nil ? .all : .range, range: pages ?? "", note: note)
-            let rule = try recipe.compile()
-            guard rule.selection.allSatisfy({ $0.upperBound <= file.pages.count }) else {
-                throw Problem("指定页码超出范围")
-            }
-            try Self.validate(file, rule, file.pages.indices)
-            var design = model.design
-            design.independent = true
-            design.items[file.id] = recipe
-            model.design = design
-            if model.selected != file.id { model.select(file) }
-            return MCPResult(describe(file))
+            ]
+            if offset + slice.count < hits.count { result["nextOffset"] = offset + slice.count }
+            return MCPResult(result)
         case "pdf_arrange", "pdf_compress", "pdf_stamp", "pdf_process_scan":
             let next = try await Self.revision(file, name: name, args: args)
             try Task.checkCancellation()
@@ -187,6 +236,34 @@ import UniformTypeIdentifiers
             return MCPResult(describe(next))
         default: throw Problem("当前工作区不支持此工具。")
         }
+    }
+
+    private func setMargins(_ args: JSONObject) throws -> MCPResult {
+        let files = try documents(args)
+        let edges = ["left", "top", "right", "bottom"].map { (args[$0] as? NSNumber)?.stringValue ?? "0" }
+        let pages = args["pages"] as? String
+        let pattern = Ruling.allCases.first { String(describing: $0) == args["pattern"] as? String } ?? .plain
+        let note = pattern == .plain ? nil : NotePaper(pattern: pattern, gap: args["gap"] as? Double ?? 6)
+        let recipe = Recipe(
+            edges: edges, mirror: args["mirror"] as? Bool ?? false,
+            scope: pages == nil ? .all : .range, range: pages ?? "", note: note)
+        let rule = try recipe.compile()
+        var design = model.design
+        design.independent = true
+        for file in files {
+            try Task.checkCancellation()
+            try file.check()
+            guard rule.selection.allSatisfy({ $0.upperBound <= file.pages.count }) else {
+                throw Problem("「\(file.name)」指定页码超出范围，共 \(file.pages.count) 页。")
+            }
+            try Self.validate(file, rule, file.pages.indices)
+            design.items[file.id] = recipe
+        }
+        try Task.checkCancellation()
+        model.design = design
+        if args["documentIds"] != nil { return batchResult(files) }
+        if model.selected != files[0].id { model.select(files[0]) }
+        return MCPResult(describe(files[0]))
     }
 
     private nonisolated static func search(_ file: Source, query: String) async throws -> [SearchHit] {
@@ -208,7 +285,9 @@ import UniformTypeIdentifiers
         try validate(file, rule, i..<page)
         let margin = rule.margins(size, page)
         let doc = try file.textDocument()
-        let text = doc.page(at: i)?.string ?? ""
+        let text = doc.page(at: i).map { file.readingText($0, index: i) } ?? ""
+        let hasText = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        func mm(_ n: Double) -> Double { (n * 1000).rounded() / 1000 }
         let maxLength = 16000
         guard let start = text.index(text.startIndex, offsetBy: offset, limitedBy: text.endIndex) else {
             throw Problem("文字偏移量超出本页范围。")
@@ -216,11 +295,13 @@ import UniformTypeIdentifiers
         let end = text.index(start, offsetBy: maxLength, limitedBy: text.endIndex) ?? text.endIndex
         var info: JSONObject = [
             "id": file.id.uuidString, "page": page, "rotation": size.rotation,
-            "widthMM": size.width, "heightMM": size.height,
-            "outputWidthMM": size.width + margin.left + margin.right,
-            "outputHeightMM": size.height + margin.top + margin.bottom,
+            "pageCount": file.pages.count, "hasText": hasText,
+            "widthMM": mm(size.width), "heightMM": mm(size.height),
+            "outputWidthMM": mm(size.width + margin.left + margin.right),
+            "outputHeightMM": mm(size.height + margin.top + margin.bottom),
             "text": String(text[start..<end]), "truncated": end != text.endIndex,
         ]
+        if !hasText { info["hint"] = "本页没有可提取文字。如为扫描件，可用 pdf_process_scan 开启 ocr 后重试。" }
         if end != text.endIndex { info["nextTextOffset"] = offset + maxLength }
         guard preview else { return MCPResult(info) }
         var source = file
@@ -286,10 +367,8 @@ import UniformTypeIdentifiers
     }
 
     private func export(_ args: JSONObject) async throws -> MCPResult {
-        let target = try path(args, output: true)
-        let ids = args["documentIds"] as? [String]
-        let files = try ids?.map { try document($0) } ?? [document(nil)]
-        guard Set(files.map(\.id)).count == files.count else { throw Problem("合并列表中有重复的文稿 ID。") }
+        let target = try path(args["path"] as? String ?? "", output: true)
+        let files = try documents(args)
         guard files.count == 1 || !files.contains(where: { $0.encrypted }) else {
             throw Problem("合并会移除加密保护，请在应用中确认并导出。")
         }

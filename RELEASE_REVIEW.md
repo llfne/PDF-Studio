@@ -1,4 +1,28 @@
-# PDF Studio 1.8.0 发布审查
+# PDF Studio 2.0.0 发布审查
+
+构建 10 面向 Apple 芯片 Mac、iPhone 和 iPad。[测试记录与 SHA-256](Tests/source-2.0.0.txt) · [安装说明](GUIDE.md#安装与校验) · [MCP 配置与示例](GUIDE.md#智能体与-mcp)
+
+| 项目 | 通过的验证 | 适用范围 |
+| --- | --- | --- |
+| Mac 工作区 | 验证页面几何、纸样、书签、OCR、撤销与恢复、批注、拼版和涂销。将带留白的成品页复制到独立剪贴板并检查长宽比。 | 使用 macOS 27.3.1 和 Xcode 27.3。最低部署目标为 macOS 13，未在该版本实机验证。 |
+| Mac Office | DOC、DOCX、PPT、PPTX 混合导入，核对页数、纸张、中文字、图片、形状及表格位置。用空白用户目录和空 PATH 验证内置转换。 | 使用单独签名的 LibreOffice 26.8.4.1。字体缺失、特殊排版和复杂对象可能改变布局。 |
+| MCP | 通过协议测试、Python SDK 和独立窗口测试，含批处理、搜索翻页、撤销、授权撤销与重新连接。对 4 个输入执行 OCR、页序调整、页码、压缩、方格留白和合并，再打开成品核对 7 页与原件哈希。 | 仅 Mac。客户端可访问服务进程可读的路径，显式开启窗口控制后同一系统用户下的其他本机程序也可能访问当前文稿。客户端需重连才能刷新已有工具列表。 |
+| 移动端引擎 | 每台模拟器通过 12 项测试，包括旋转和镜像、手写位置、图文混排、DOCX 与 PPTX 转换、合并、原件保护、文字识别、草稿恢复、无效裁切回滚和笔迹错位保护。 | iOS 27.3 模拟器。静态版式仅覆盖常用对象，旧版 DOC、PPT 请先在 Mac 转换。 |
+| 移动端界面 | 在 iPhone 17 和 iPad Pro 11 英寸模拟器各走通 1 条界面流程，打开示例、翻页、对照原稿、调整边距、撤销重做、手写、复制页图、返回资料库，再导出到系统分享面板。 | 不包含真机文件提供方、相机、Apple Pencil、第三方分享应用或 iOS 16 实机验证。 |
+| 发布包 | Mac 镜像只读挂载、复制、签名、启动退出、内置引擎和动态依赖检查。通用 IPA 解压验证真机 arm64、设备族、最低系统 16.0、隐私清单、ZIPFoundation 许可和未签名状态。 | Mac 为本地签名，未经 Apple 公证。移动端需要自行签名，未验证真机安装。 |
+| 项目主页 | 320 至 1920 像素共 10 种宽度检查，手机和桌面尺寸试用纸样、放大截图、切换工具、复制 MCP 配置。 | 使用 Chromium 测试。 |
+
+请保留原件。移动端导出会合并手写外观，交互结构可能丢失。不同 PDF 阅读器对文本顺序的判断可能不同。应用已针对部分中文乱序进行修正，不能保证其他软件提取结果相同。
+
+## 依赖与许可
+
+- Mac 使用 [qpdf、PDFium、图像编解码器和字体处理组件](Vendor/README.md)。[随包许可和声明](Resources/Licenses)含 Adobe CMap 及字形数据的说明。
+- Mac 内置未改动的 LibreOffice 独立应用，保留上游签名、LICENSE 和 NOTICE。[源码下载](https://download.documentfoundation.org/libreoffice/src/26.8.4/) · [版本标签](https://git.libreoffice.org/core/+/refs/tags/libreoffice-26.8.4.1)
+- 移动端使用 Apple 系统框架以及 [ZIPFoundation 0.9.21](Mobile/Vendor/ZIPFoundation)，保留 [MIT 许可](Mobile/Studio/ZIPFoundation-LICENSE.txt)。不随包分发桌面 Office 引擎。
+
+---
+
+# 历史记录 · PDF Studio 1.8.0 发布审查
 
 1.8.0（构建 8）面向 Apple 芯片 Mac。安装包大小为 24,353,998 字节。参阅[本版测试记录](Tests/source-1.8.0.txt)、[安装与校验](GUIDE.md#安装与校验)和[MCP 使用指南](GUIDE.md#智能体与-mcp)。
 

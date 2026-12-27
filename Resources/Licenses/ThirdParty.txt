@@ -7,3 +7,46 @@ libtiff, liblzma, libjpeg-turbo and zlib-ng are from Pillow 13.0.0 arm64. See Pi
 Character mapping data derived from pdfminer.six 20251230, including Adobe Glyph List data. See pdfminer-six.txt and Adobe-glyph-data.txt.
 The lossless generic-region encoder incorporates jbig2arith from agl/jbig2enc 0.30 (Apache-2.0).
 The isolated font worker includes CPython 3.12.16 and FontTools 4.63.0. See Python.txt and FontTools.txt.
+
+The macOS distribution includes the unmodified LibreOffice 26.8.4.1 arm64
+application by The Document Foundation as a separate conversion helper.
+Copyright 2000–2026 LibreOffice contributors. See the full Mozilla Public
+License 2.0, third-party notices and Apache notices inside the application at
+Contents/Helpers/LibreOffice.app/Contents/Resources/LICENSE and NOTICE.
+Source code for the bundled release and its external dependencies is available at
+https://download.documentfoundation.org/libreoffice/src/26.8.4/
+https://git.libreoffice.org/core/+/refs/tags/libreoffice-26.8.4.1
+LibreOffice is a trademark of The Document Foundation. This project is
+independent and is not affiliated with or endorsed by The Document Foundation.
+
+Adobe CMap Resources (character mappings in Resources/Maps via pdfminer.six)
+https://github.com/adobe-type-tools/cmap-resources/blob/master/LICENSE.md
+
+Copyright 1990-2023 Adobe. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+Redistributions of source code must retain the above copyright notice,
+this list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+Neither the name of Adobe nor the names of its contributors may be
+used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

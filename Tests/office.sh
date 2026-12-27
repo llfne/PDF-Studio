@@ -1,5 +1,5 @@
 #!/bin/bash
-# Optional integration test. Run after the source build, with LibreOffice already installed.
+# Optional layout integration test. Use the bundled engine from the source build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python="${PYTHON:-python3}"
@@ -14,8 +14,12 @@ xcrun swiftc -swift-version 5 -target arm64-apple-macos13.0 -module-cache-path "
 mkdir "$work/tmp"
 export TMPDIR="$work/tmp"
 mkdir "$work/home"
-CFFIXED_USER_HOME="$work/home" HOME="$work/home" "$work/office-test" --offline
+"$work/office-test" --missing
+ln -s ../Helpers "$work/Helpers"
+export CFFIXED_USER_HOME="$work/home" HOME="$work/home"
 app=$("$work/office-test" --renderer)
+[[ "$app" == "$work/Helpers/LibreOffice.app" ]]
+bash office-engine.sh --check "$app"
 "$python" Tests/office.py "$work" prepare "$app"
 "$work/office-test" "$work"
 "$python" Tests/office.py "$work" verify

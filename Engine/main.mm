@@ -13,6 +13,7 @@ static string str(NSString *value) { return value ? value.UTF8String : ""; }
 static string num(double x) { return Obj::newReal(x, 9).unparse(); }
 #include "Tools.hpp"
 #include "Workspace.hpp"
+#include "Reading.hpp"
 static NSDictionary *inspect(NSDictionary *input, NSDictionary *request) {
     QPDF doc;
     doc.processFile(str(input[@"path"]).c_str(), str(input[@"password"]).c_str());
@@ -181,6 +182,8 @@ static NSDictionary *run(NSDictionary *request) {
     NSDictionary *first = inputs.firstObject;
     if (!first)
         throw runtime_error("没有输入文件");
+    if (request[@"hanRuns"])
+        return Reading::runs(first, [request[@"hanRuns"] intValue]);
     if (request[@"pictures"])
         return Pictures::extract(first, request[@"pictures"]);
     if (!request[@"output"])

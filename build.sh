@@ -26,6 +26,11 @@ cp Vendor/Media/*.dylib Vendor/FontRuntime/lib/* "$app/Contents/Frameworks/"
 cp build/Resources/FontPlan.zip "$app/Contents/Resources/"
 cp build/Products.noindex/PDFStudio build/MacOS/FontEngine build/MacOS/PDFEngine "$app/Contents/MacOS/"
 cp -R Resources/. "$app/Contents/Resources/"
+mkdir -p "$app/Contents/Helpers"
+renderer="$app/Contents/Helpers/LibreOffice.app"
+/usr/bin/ditto build/Helpers/LibreOffice.app "$renderer"
+# Never sign --deep here. Keep the publisher's nested code intact.
+bash office-engine.sh --check "$renderer"
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
 codesign --force --sign - "$app/Contents/MacOS/FontEngine"
 codesign --force --sign - "$app/Contents/MacOS/PDFEngine"

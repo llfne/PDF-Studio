@@ -10,6 +10,7 @@ struct Response: Decodable {
     var error: String?
     var settings: [LegacyPage]?
     var faces: [String]?
+    var hanRuns: [String]?
     var message: String?
     var changedImages, keptImages: Int?
 }
@@ -419,13 +420,12 @@ struct Jump: Equatable {
                 if isOffice && office == nil {
                     if requestedOffice { continue }
                     requestedOffice = true
-                    guard OfficeImport.installed != nil || confirmOfficeInstall() else { continue }
                     do {
                         office = try await OfficeImport.prepare { self.busy = $0 }
                     } catch is CancellationError {
                         break
                     } catch {
-                        errors.append("Office 转换组件 · " + error.localizedDescription)
+                        errors.append("内置 Office 转换引擎 · " + error.localizedDescription)
                         continue
                     }
                 }

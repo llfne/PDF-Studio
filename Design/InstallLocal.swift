@@ -48,7 +48,7 @@ struct Release: Equatable {
 
 func verify(_ app: URL, against source: URL) throws {
     try run("/usr/bin/codesign", "--verify", "--deep", "--strict", app.path)
-    try run("/usr/bin/diff", "-qr", source.path, app.path)
+    try run("/usr/bin/diff", "--no-dereference", "-qr", source.path, app.path)
 }
 
 func waitForQuit() {
@@ -106,7 +106,7 @@ func install(_ source: URL) throws {
         print("旧版备份 \(backup.path)")
         waitForQuit()
         guard try Release(target) == previous else { throw InstallError("等待时已安装的版本发生变化，已暂停更新") }
-        try run("/usr/bin/diff", "-qr", restored.appendingPathComponent(target.lastPathComponent).path, target.path)
+        try run("/usr/bin/diff", "--no-dereference", "-qr", restored.appendingPathComponent(target.lastPathComponent).path, target.path)
     }
 
     try moveAtomically(staged, target, swap: replacing)

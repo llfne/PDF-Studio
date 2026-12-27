@@ -30,7 +30,7 @@ else
   version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
   name="PDF-Studio-$version-arm64.dmg"
   dmg="$root/dist/$name"
-  if [[ "$(cd dist && shasum -a 256 "$name")" != "$(cat "dist/SHA256SUMS-$version.txt")" || ! -s "$dmg" ]]; then
+  if [[ "$(cd dist && shasum -a 256 "$name")" != "$(awk -v name="$name" '$2 == name' "dist/SHA256SUMS-$version.txt")" || ! -s "$dmg" ]]; then
     echo "DMG checksum mismatch: $name" >&2
     exit 1
   fi
@@ -42,7 +42,7 @@ else
   test -s "$mount/.DS_Store"
   /usr/bin/ditto "$mount/PDF Studio.app" "$work/PDF Studio.app"
   contents="$work/PDF Studio.app/Contents"
-  diff -qr "$mount/PDF Studio.app/Contents" "$contents"
+  diff --no-dereference -qr "$mount/PDF Studio.app/Contents" "$contents"
   hdiutil detach "$mount" >/dev/null
   mounted=false
   cmp Info.plist "$contents/Info.plist"
@@ -52,6 +52,14 @@ else
   bins=("$contents"/MacOS/*)
   cp "$contents/Resources/山海手记.pdf" "$work/source.pdf"
 fi
+# The nested application is checked as one signed unit, not thousands of per-file commands.
+renderer="$contents/Helpers/LibreOffice.app"
+bash office-engine.sh --check "$renderer"
+[[ $(lipo -archs "$renderer/Contents/MacOS/soffice") == arm64 ]]
+xcrun vtool -show-build "$renderer/Contents/MacOS/soffice" | awk '/minos/ {if ($2+0<=13) ok=1} END{exit !ok}'
+echo "PASS: bundled LibreOffice upstream code signature, licenses, architecture and deployment target"
+if [[ $mode == --source ]]; then binary="$contents/PDFStudio"; else binary="$contents/MacOS/PDFStudio"; fi
+"${PYTHON:-python3}" Tests/bundled_office.py "$binary" "$work"
 cd "$work"
 for bin in "${bins[@]}" "$contents"/Frameworks/*; do
   [[ $(lipo -archs "$bin") == arm64 ]]
@@ -64,7 +72,7 @@ for bin in "${bins[@]}" "$contents"/Frameworks/*; do
     esac
   done < <(otool -L "$bin" | awk 'NR>1 {print $1}')
 done
-echo "PASS: all executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved"
+echo "PASS: PDF Studio executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved"
 engine="$contents/MacOS/PDFEngine"
 isolated_engine() {
   /usr/bin/env -i PATH='' HOME="$work" TMPDIR="$work" "$engine"

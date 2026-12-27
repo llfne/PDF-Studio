@@ -15,6 +15,32 @@ extension Source {
         else { throw Problem("系统无法读取此文稿的文字层") }
         return doc
     }
+    // PDFKit can put a fallback glyph before its neighbours and insert a space.
+    // Only substitute a unique permutation confirmed by physical glyph positions.
+    private static let spacedHan = try! NSRegularExpression(pattern: #"[㐀-鿿]+(?: +[㐀-鿿]+)+"#)
+    func readingText(_ page: PDFPage, index: Int) -> String {
+        let raw = page.selection(for: page.bounds(for: .cropBox))?.string ?? page.string ?? ""
+        let range = NSRange(raw.startIndex..., in: raw)
+        guard page.rotation == 0, range.length < 200_000,
+            Self.spacedHan.firstMatch(in: raw, range: range) != nil,
+            let corrected = try? Engine.call(["inputs": [input], "hanRuns": index]).hanRuns,
+            !corrected.isEmpty
+        else { return raw }
+        let matches = Self.spacedHan.matches(in: raw, range: range)
+        func signature(_ value: String) -> String { String(value.filter { $0 != " " }.sorted()) }
+        let candidates = Dictionary(grouping: corrected, by: signature)
+        let locations = Dictionary(grouping: matches.filter { $0.range.length <= 1024 }) {
+            signature((raw as NSString).substring(with: $0.range))
+        }
+        let result = NSMutableString(string: raw)
+        for match in matches.reversed() where match.range.length <= 1024 {
+            let key = signature((raw as NSString).substring(with: match.range))
+            if locations[key]?.count == 1, let choices = candidates[key], choices.count == 1 {
+                result.replaceCharacters(in: match.range, with: choices[0])
+            }
+        }
+        return result as String
+    }
     func search(_ query: String) throws -> [SearchHit] {
         guard !query.isEmpty else { return [] }
         let doc = try textDocument()
@@ -23,8 +49,8 @@ extension Source {
             try Task.checkCancellation()
             try autoreleasepool {
                 guard let page = doc.page(at: i) else { throw Problem("无法读取第 \(i+1) 页") }
-                guard let text = page.selection(for: page.bounds(for: .cropBox))?.string,
-                    let match = text.range(of: query, options: .caseInsensitive)
+                let text = readingText(page, index: i)
+                guard let match = text.range(of: query, options: .caseInsensitive)
                 else {
                     return
                 }
