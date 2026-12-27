@@ -2,7 +2,7 @@ import PDFKit
 import SwiftUI
 
 @main struct WorkspaceTests {
-    @MainActor static func main() throws {
+    @MainActor static func main() async throws {
         let dir = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         func path(_ name: String) -> URL { dir.appendingPathComponent(name + ".pdf") }
         func load(_ url: URL, _ pw: String = "") throws -> Source {
@@ -126,6 +126,22 @@ import SwiftUI
         precondition(model.files[0].id == input.id)
         model.forget(rotated.id)
         precondition(model.future.isEmpty)
+        let history = Studio()
+        history.files = [input, rotated]
+        history.useIndependent(true)
+        history.select(input)
+        history.setEdge(0, "10")
+        history.select(rotated)
+        for edge in ["20", "30", "40"] { history.setEdge(0, edge) }
+        history.travel(redo: false)
+        history.forget(input.id)
+        precondition((history.past + history.future).allSatisfy { $0.snapshot?.items[input.id] == nil })
+        history.travel(redo: false)
+        precondition(history.recipe.edges[0] == "20")
+        history.travel(redo: true)
+        history.travel(redo: true)
+        precondition(history.recipe.edges[0] == "40")
+        print("PASS: removing one independent design preserves the other document's undo and redo")
         model.files = [input]
         model.select(input)
         let folder = try RevisionFolder()
@@ -150,6 +166,19 @@ import SwiftUI
         _ = try output.0[0].write(to: path("chain"), rule: output.1)
         let equality = try Data(contentsOf: path("chain")) == Data(contentsOf: next.url)
         precondition(equality)
+        model.page = 3
+        let manifest = try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(model.sessionState()))
+        let restored = Studio()
+        await restored.restoreSession(manifest)
+        guard let copy = restored.current else { throw Problem(restored.notice) }
+        precondition(copy.original == input.url && copy.url != next.url && copy.folder != nil)
+        precondition(restored.hasPending && restored.number == 3 && restored.jump.index == 3)
+        precondition(copy.ancestry == next.ancestry && restored.recipe == Recipe())
+        let preserved = try Data(contentsOf: next.url) == Data(contentsOf: copy.url)
+        precondition(preserved)
+        restored.logExport(1)
+        precondition(!restored.hasPending)
+        print("PASS: recovered revision owns a private copy and retains original path, pending changes and page")
         do {
             _ = try output.0[0].write(to: path("chain"), rule: output.1)
             fatalError("overwrote output")

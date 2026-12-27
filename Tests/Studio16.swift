@@ -48,6 +48,25 @@ import SwiftUI
                 url: url, password: "", pages: pages, encrypted: false, signed: false, warning: false,
                 stamp: try FileStamp(url), details: details)
         }
+        // Same path and logical ID, different content. All canvases must reload.
+        let reload = path("reloaded")
+        try FileManager.default.copyItem(at: path("pages"), to: reload)
+        let originalFile = try load(reload)
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 650, height: 480))
+        let canvas = PaperCanvas()
+        scroll.documentView = canvas
+        canvas.attach(scroll)
+        canvas.refresh(originalFile, Recipe(), .guides, 1, false, Jump(index: 0))
+        let height = canvas.frame.height
+        let replacement = path("one-page")
+        _ = try Job(files: [originalFile], range: 0..<1, name: "page").write(
+            to: replacement, rule: Recipe().compile())
+        try Data(contentsOf: replacement).write(to: reload, options: .atomic)
+        var refreshed = try load(reload)
+        refreshed.id = originalFile.id
+        canvas.refresh(refreshed, Recipe(), .guides, 1, false, Jump(index: 0))
+        precondition(refreshed.pages.count == 1 && canvas.frame.height < height / 2)
+        print("PASS: canvas reloads changed contents at the same URL and document ID")
         let a = try load(path("pages"))
         let b = try load(path("rotated"))
         let model = Studio()

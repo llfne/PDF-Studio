@@ -53,7 +53,7 @@ struct StudioToolbar: ToolbarContent {
                 model.open()
             } label: {
                 Label("导入", systemImage: "plus")
-            }.help("导入 PDF 或图片")
+            }.help("选择 PDF、Word、PPT 或图片  ⌘O")
         }
         ToolbarItemGroup {
             Button {

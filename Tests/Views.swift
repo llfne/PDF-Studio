@@ -5,6 +5,10 @@ import SwiftUI
 @main struct ViewTests {
     @MainActor static func main() throws {
         _ = NSApplication.shared
+        if CommandLine.arguments.dropFirst().first == "--mcp-window" {
+            try windowHost()
+            return
+        }
         if CommandLine.arguments.count > 1 {
             try Studio16.run(URL(fileURLWithPath: CommandLine.arguments[1]))
             if CommandLine.arguments.count > 2 { return }
@@ -36,6 +40,7 @@ import SwiftUI
             try data.write(to: URL(fileURLWithPath: "build/view-" + name + ".png"))
             window.close()
         }
+        try render("welcome", Welcome(model: Studio()), 920, 600)
         try render("main", Content(model: model), 996, 640)
         model.recipe = Recipe(
             edges: ["0", "0", "80", "0"],
@@ -69,5 +74,53 @@ import SwiftUI
         print(
             "PASS: main minimum size, \(Tool.allCases.count) native SwiftUI tool panels and review instantiated and rendered"
         )
+    }
+
+    // Two processes exercise the same bridge as the menu. Never publish in a user's actual home.
+    @MainActor static func windowHost() throws {
+        let home = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
+        let library = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        guard library.path.hasPrefix(home.path + "/"), home.lastPathComponent.hasPrefix("mcp-test.") else {
+            throw Problem("Window test requires an isolated home")
+        }
+        // Give the GUI a nonzero default inside this temporary home. Removing
+        // the last file must not bring this preference into a stdio workspace.
+        var defaults = Preferences()
+        defaults.initial.edges[2] = "44"
+        UserDefaults.standard.set(try JSONEncoder().encode(defaults), forKey: Preferences.key)
+        let isolated = Studio(isolated: true)
+        isolated.configure()
+        precondition(isolated.recipe == Recipe() && Preferences.read() == defaults)
+        isolated.prefs.initial.edges[2] = "12"
+        precondition(Preferences.read() == defaults)
+        let model = Studio()
+        precondition(model.prefs == defaults)
+        let bridge = WindowBridge.shared
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 980, height: 650), styleMask: [.borderless], backing: .buffered,
+            defer: false)
+        window.isReleasedWhenClosed = false
+        model.mainWindow = window
+        window.contentView = NSHostingView(rootView: Content(model: model))
+        defer {
+            bridge.stop()
+            window.close()
+        }
+        try bridge.start { data in await MCPWorkspace.windowRequest(data, model: model) }
+        let deadline = Date().addingTimeInterval(90)
+        func waitFor(_ name: String) throws {
+            while !FileManager.default.fileExists(atPath: home.appendingPathComponent(name).path) {
+                guard Date() < deadline else { throw Problem("Window test timed out") }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.04))
+            }
+        }
+        try waitFor("stop")
+        precondition(model.count == 3 && model.current?.name == "山海手记")
+        precondition(model.rule?.edges[2] == 24 && !model.past.isEmpty)
+        bridge.stop()
+        try bridge.start { data in await MCPWorkspace.windowRequest(data, model: model) }
+        try Data().write(to: home.appendingPathComponent("restarted"))
+        try waitFor("finish")
+        precondition(model.rule?.edges[2] == 0)
     }
 }

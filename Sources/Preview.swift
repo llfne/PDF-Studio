@@ -16,6 +16,7 @@ final class Renderer {
         queue.qualityOfService = .userInitiated
     }
     func raster(_ i: Int, _ pixels: Int) -> CGImage? {
+        guard source.pages.indices.contains(i), pixels > 0 else { return nil }
         if pdf == nil {
             pdf = CGPDFDocument(source.url as CFURL)
             if let pdf, !pdf.isUnlocked { _ = source.password.withCString { pdf.unlockWithPassword($0) } }
@@ -238,7 +239,7 @@ final class PaperCanvas: NSView {
         if !changing && previousSize != enclosingScrollView?.contentSize { layoutPages(nil) }
     }
     func refresh(_ file: Source, _ recipe: Recipe, _ mode: ViewMode, _ zoom: Double, _ fit: Bool, _ jump: Jump) {
-        let reset = renderer?.source.id != file.id || renderer?.source.url != file.url
+        let reset = renderer?.source.contentID != file.contentID
         let rebuild = reset || recipe != self.recipe || mode != self.mode || zoom != self.zoom || fit != widthFit
         if reset {
             renderer?.queue.cancelAllOperations()
@@ -348,7 +349,7 @@ final class PaperCanvas: NSView {
         visibleIndex = first(rect.midY)
         if reported != visibleIndex {
             reported = visibleIndex
-            report?(visibleIndex, renderer.source.id)
+            report?(visibleIndex, renderer.source.contentID)
         }
         let range = max(0, first(rect.minY) - 1)...min(sheets.count - 1, first(rect.maxY) + 1)
         // Long scroll sessions otherwise retain Core Graphics page resources.
@@ -510,7 +511,7 @@ struct Preview: NSViewRepresentable {
             canvas.report = { [weak model, weak canvas] index, id in
 
                 DispatchQueue.main.async { [weak canvas] in
-                    if canvas?.reported == index && model?.selected == id && model?.page != index {
+                    if canvas?.reported == index && model?.current?.contentID == id && model?.page != index {
                         model?.page = index
                     }
                 }

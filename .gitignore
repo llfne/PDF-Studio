@@ -1,6 +1,7 @@
 .DS_Store
 build/
 dist/
+.pdfstudio-auto-install
 *.xcuserstate
 xcuserdata/
 __pycache__/

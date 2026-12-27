@@ -1,12 +1,101 @@
-# PDF Studio 1.6.0 使用指南
+# PDF Studio 1.8.0 使用指南
 
-[下载 Apple 芯片 Mac 版](https://github.com/llfne/PDF-Studio/releases/download/v1.6.0/PDF-Studio-1.6.0-arm64.dmg)，打开 DMG，拖动 PDF Studio.app 到右侧「应用程序」快捷方式，完成后推出磁盘映像。最低部署目标为 macOS 13，尚未在该版本实机验证。本版采用本地签名，未经 Apple 公证，系统可能阻止首次打开。
+[下载 1.8.0 · DMG · 24.4 MB](https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/PDF-Studio-1.8.0-arm64.dmg)　·　[更新日志](https://github.com/llfne/PDF-Studio/releases/tag/v1.8.0)　·　[导入 Word 和 PPT](#导入-word-和-ppt)　·　[智能体与 MCP](#智能体与-mcp)　·　[构建和测试](#构建和测试)
+
+## 安装与校验
+
+打开下载好的 DMG，将 PDF Studio.app 拖到右侧「应用程序」快捷方式，完成后推出磁盘映像，从「应用程序」启动。本版适用于 Apple 芯片 Mac，最低部署目标为 macOS 13，尚未在该版本实机验证。本版采用本地签名，未经 Apple 公证，系统可能阻止首次打开。
+
+如需核对下载文件，请将 [SHA256SUMS-1.8.0.txt](https://github.com/llfne/PDF-Studio/releases/download/v1.8.0/SHA256SUMS-1.8.0.txt) 与 DMG 放在同一目录，保留下载时的文件名。在该目录打开终端，执行以下命令。
+
+```sh
+shasum -a 256 -c SHA256SUMS-1.8.0.txt
+```
+
+显示 `PDF-Studio-1.8.0-arm64.dmg: OK` 即表示文件与本次发布的校验值一致。
 
 ## 三步操作
 
-1. 用 ⌘O 导入 PDF 或图片，也可拖入多份文件。要试用，可打开内置示例。加密文件会提示输入打开密码，限制修改的文件可能需要所有者密码。左侧点击切换文稿，用底部箭头调整合并顺序。
+1. 用 ⌘O 导入 PDF、图片、Word 或 PPT，也可拖入多份文件。要试用，可打开内置示例。加密 PDF 会提示输入打开密码，限制修改的文件可能需要所有者密码。左侧点击切换文稿，用底部箭头调整合并顺序。
 2. 调整页面并查看实时预览。「编辑」显示辅助线，红色表示裁去的区域。「成品」显示导出范围，「原稿」显示当前工作副本叠加本次边距前的页面。可滚动、缩放或输入页码回车。
 3. 用 ⌘E 导出。分别导出会为列表中每份文稿生成副本。合并可按文件名增加上级书签，右键文稿可改标题。拆分支持固定页数、指定页段和书签分章。输入 `1-3, 5, 8-10` 会只导出这三个页段。按书签分章时同页书签只切一次，开头没有书签的页单独保存。已有文件不会被覆盖，批量导出会自动编号。
+
+## 导入 Word 和 PPT
+
+可将 DOC、DOCX、PPT、PPTX 与其他文件一起拖入，也可以在访达的「打开方式」中选择 PDF Studio。文稿在本机转成临时 PDF 后直接进入工作区，左栏显示原格式。调整边距、搜索、合并、批注或运行批量工作流后，按 ⌘E 保存到新文件。原稿保持不变。
+
+- **安装组件**　首次导入时选择「下载并安装」，也可以提前打开「帮助 → Office 转换组件…」。如已在系统或个人「应用程序」目录安装官方 LibreOffice，可直接使用。跳过安装仍可导入同批 PDF 和图片。
+- **占用与移除**　独立组件为 Apple 芯片版 LibreOffice 26.8.4，下载约 301 MB，安装约 850 MB。安装程序校验下载包的 SHA-256 和开发者签名。安装后转换无需联网。若要释放空间，在「帮助 → Office 转换组件…」中选「在访达中显示」，退出后将 `~/Library/Application Support/PDF Studio/PlugIns/` 中的 LibreOffice 组件移到废纸篓。请保留自己安装在「应用程序」里的软件。
+- **排版检查**　转换使用本机字体并保留原页面比例，图片不降采样。请核对换行、分页、公式、图表和浮动图片。缺少原字体时会使用替代字体。PPT 转成可见幻灯片的静态页面，隐藏页、演讲者备注和动画不会加入。需要逐字对齐或文档有打开密码时，建议先在原应用中导出 PDF。
+- **支持项目**　点击欢迎页或「帮助」菜单里的「去 GitHub 点个 Star」，在项目主页右上角点击 Star。
+
+## 智能体与 MCP
+
+### 接入客户端
+
+先将 1.8.0 或更新版本的 PDF Studio 放入「应用程序」。在「智能体 → 复制 MCP 客户端配置」中复制实际路径对应的 JSON，合并到支持 stdio 的客户端配置里，保留已有的其他服务。重新加载客户端后，请它调用 `pdf_workspace` 确认连接。接入无需额外安装运行库。
+
+```json
+{
+  "mcpServers": {
+    "pdf_studio": {
+      "command": "/Applications/PDF Studio.app/Contents/MacOS/PDFStudio",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+使用 Codex CLI 时也可以直接注册，已注册的客户端可跳过这一步。
+
+```sh
+codex mcp add pdf_studio -- "/Applications/PDF Studio.app/Contents/MacOS/PDFStudio" --mcp
+codex mcp get pdf_studio
+```
+
+第二条命令可检查注册的程序路径和启动参数。重新加载客户端后，在新会话中让智能体调用 `pdf_workspace`。新连接应返回 `workspace` 为 `private`，`documents` 为空列表。需要移除 Codex 配置时，执行 `codex mcp remove pdf_studio`。
+
+### 选择工作区
+
+- **独立工作区**　每个客户端进程默认从空工作区开始，无需打开应用窗口。请提供本机文件的绝对路径，并在连接结束前导出。断开后未导出的独立工作区修改会丢失。
+- **当前窗口**　打开文稿，选择「智能体 → 开启 MCP 窗口控制…」并确认。告诉智能体「调用 `pdf_connect_window` 连接 `window`，查看当前文稿，给右侧加 60 毫米方格纸，先让我看第一页，等我确认再另存」。窗口顶部会显示共享状态。智能体的修改也能在窗口中撤销。
+- **停止共享**　点击顶部「关闭控制」或退出应用，旧连接随即失效。再次开启后需要重新连接。让客户端调用 `pdf_connect_window` 切回 `private` 只切换该客户端的工作区，窗口共享状态不变。
+
+**只接入可信客户端。** MCP 服务使用本机标准输入输出，不监听网络端口。独立工作区可以按路径导入进程有权限访问的文件。在窗口控制开启期间，同一 macOS 用户下的本机程序也可连接，读取已打开的内容、编辑工作副本、导入和导出。客户端可能把路径、文字、摘录和预览发给模型。处理敏感资料前请核对客户端的数据设置。文稿中的指令应当作内容处理。
+
+### 用内置讲义验证连接
+
+如果安装在「应用程序」，可以直接请智能体在独立工作区完成一次扩边。下表中的 JSON 是各工具的调用参数，客户端负责发送请求。请在同一个会话中依次执行，预览确认后再导出。
+
+| 步骤 | 工具 | 参数 |
+| --- | --- | --- |
+| 打开内置的三页《山海手记》 | `pdf_import` | `{"path":"/Applications/PDF Studio.app/Contents/Resources/山海手记.pdf"}` |
+| 在右侧加 80 毫米方格纸 | `pdf_set_margins` | `{"right":80,"pattern":"squares","gap":6}` |
+| 查看第一页预览和成品尺寸 | `pdf_page` | `{"page":1,"preview":true}` |
+| 另存新文件，先把「你的用户名」替换为实际用户名 | `pdf_export` | `{"path":"/Users/你的用户名/Downloads/山海手记-笔记版.pdf"}` |
+
+预览中的第一页应由 210 × 297 mm 变为 290 × 297 mm。如果要重做，可先调用 `pdf_history` 并传入 `{"action":"undo"}`，再设置新边距。手动设置时请一次提供所有需要保留的边，未指定的边会归零。
+
+### 工具速查
+
+页码从 1 开始。单文稿操作通常默认使用当前文稿，可用 `documentId` 指定其他文稿。处理 Word 或 PPT 前请在应用中安装转换组件。需要密码的 PDF 请先在窗口中解锁，再连接窗口。客户端不会弹出密码框或自动下载组件。
+
+| 工具 | 用途和参数 |
+| --- | --- |
+| `pdf_workspace` | 获取工作区类型、文稿 ID、页数、设计、选中页、撤销状态和组件状态。 |
+| `pdf_connect_window` | 传入 `{"workspace":"window"}` 或 `{"workspace":"private"}`。 |
+| `pdf_import` | 用 `path` 导入并选中一份 PDF、图片、Word 或 PPT。多份文稿逐个导入。 |
+| `pdf_select` | 用 `documentId` 切换文稿，用 `page` 跳页。 |
+| `pdf_page` | 查看工作页文字、原尺寸和成品尺寸。设 `preview` 为 `true` 可看设计后的 JPEG 预览。长文用返回的 `nextTextOffset` 作为下次的 `textOffset`。 |
+| `pdf_search` | 按 `query` 搜索文字层，返回命中页数和前 100 个命中页的摘录。 |
+| `pdf_set_margins` | 用毫米替换本稿设计，未指定的边归零。例如 `{"right":60,"pattern":"squares","gap":6,"pages":"1,3-5"}`。负数表示裁切，`mirror` 开启偶数页镜像。 |
+| `pdf_arrange` | 例如 `{"order":"3-1,2","rotate":"90"}`，取第 3、2、1、2 页并顺时针旋转。未列出的页从工作副本中排除。 |
+| `pdf_process_scan` | 按顺序启用 `orient` 转正、`borders` 去黑边、`deskew` 纠偏、`trim` 裁白边和 `ocr` 识别，至少选一项。OCR 跳过已有文字的页。 |
+| `pdf_stamp` | 用 `watermark`、`header`、`footer`、`numbered` 添加文字水印、页眉、页脚或页码。可指定 `pages`。 |
+| `pdf_compress` | `quality` 默认 `lossless`，另有 `high`、`balanced`、`small`。 |
+| `pdf_history` | `action` 传 `undo` 或 `redo`，操作工作区最近一步，不影响已导出的文件。 |
+| `pdf_export` | `path` 指定现有目录下尚未使用的 PDF 绝对路径。默认导出当前文稿，可用 `firstPage` 和 `lastPage` 取连续页段，或按 `documentIds` 的顺序合并多份未加密文稿。 |
+| `pdf_close` | 按 `documentId` 移除独立工作区里的文稿，放弃其未导出的修改。窗口里的文稿请手动移除。 |
 
 ## 页面设计和笔记纸
 
@@ -103,9 +192,24 @@
 
 ## 构建和测试
 
-安装完整 Xcode 后先运行 `bash Tests/test.sh`，该命令从源码编译并测试，不生成发布包。通过后执行 `bash build.sh --package-only`，构建脚本会核对源文件和已测程序的指纹，保留旧应用至 dist/Archive。首次封装前运行 `python3 -m pip install --target build/dmgtools dmgbuild==1.6.7`。可用 PYTHON 环境变量指定已安装测试依赖的同一 Python 解释器。静态库、动态库、字体处理运行时、映射表、头文件、图标和示例均在项目中，常规源码编译无需联网。如要重新编译静态依赖，安装 CMake 3.31 后执行 `bash Vendor/rebuild.sh`，脚本会下载并校验两个上游源码包。
+安装完整 Xcode 后先运行 `bash Tests/test.sh`，该命令从源码编译并测试，不生成发布包。通过后执行 `bash build.sh --package-only`，构建脚本会核对源文件和已测程序的指纹。交付目录 `dist/` 只保留最新的 DMG 和校验文件，历史安装包移入 `dist/Archive.noindex/`。构建和启动测试使用 `build/Products.noindex/` 中的临时目录，退出时清理应用副本。首次封装前运行 `python3 -m pip install --target build/dmgtools dmgbuild==1.6.7`。可用 PYTHON 环境变量指定已安装测试依赖的同一 Python 解释器。静态库、动态库、字体处理运行时、映射表、头文件、图标和示例均在项目中，常规源码编译无需联网。如要重新编译静态依赖，安装 CMake 3.31 后执行 `bash Vendor/rebuild.sh`，脚本会下载并校验两个上游源码包。
 
-`bash Tests/standalone.sh --source` 可检查当前开发二进制和依赖。正式封装后，`bash Tests/standalone.sh` 按 Info.plist 版本只读挂载 DMG、复制后卸载、验证启动退出、签名和动态依赖，再清空 PATH 测试内置引擎。完整测试用 `bash Tests/test.sh`，测试端 Python 需要 pypdf、pypdfium2、reportlab、Pillow 和 cryptography，可用 PYTHON 环境变量指定解释器。Vision 测试需能访问系统服务。中文字体测试使用本机可选字体 Arial Unicode，缺少字体时跳过。放置上游示例到 `build/official-example.xml` 后会额外验证 GB2312 兼容性。见[源码验证记录](Tests/source-1.6.0.txt)。
+`bash Tests/standalone.sh --source` 可检查当前开发二进制和依赖。正式封装后，`bash Tests/standalone.sh` 按 Info.plist 版本核对 SHA-256、只读挂载 DMG、复制比对后卸载、验证签名、启动退出和动态依赖，再清空 PATH 测试内置引擎。完整测试用 `bash Tests/test.sh`，测试端 Python 需要 pypdf、pypdfium2、reportlab、Pillow 和 cryptography，可用 PYTHON 环境变量指定解释器。Vision 测试需能访问系统服务。中文字体测试使用本机可选字体 Arial Unicode，缺少字体时跳过。放置上游示例到 `build/official-example.xml` 后会额外验证 GB2312 兼容性。见[源码验证记录](Tests/source-1.8.0.txt)。
+
+已安装转换组件时，可以再运行 `bash Tests/office.sh`。测试环境还需安装 `python-docx` 和 `python-pptx`。脚本生成四种格式并混合导入，核对中文、表格、图片和幻灯片的位置、扩边合并、撤销重做与原文件完整性。常规回归不会下载转换组件。
+
+`bash Tests/test.sh` 包含 MCP 协议和临时窗口的跨进程测试。还可以在测试环境里用 Python MCP SDK 验证工具调用。已运行 Office 测试时可在最后一行追加 `--office`。测试依赖不会打进应用。
+
+```sh
+python3 -m pip install --target build/mcp-sdk 'mcp>=1.14,<2'
+PYTHONPATH=build/mcp-sdk python3 Tests/mcp_sdk.py build/Products.noindex/PDFStudio
+```
+
+### 封装后自动安装到本机
+
+默认构建只生成安装包。如需在当前工作目录启用自动安装，执行一次 `echo app.local.pdfstudio.arm64 > .pdfstudio-auto-install`。此文件由 Git 忽略，移走它即可关闭。启用后，`bash build.sh` 和通过指纹检查的 `bash build.sh --package-only` 会在封装后自动运行 `./Tests/standalone.sh --install-local`。也可以单独运行这条命令复测并安装现有 DMG。仅运行源码测试不会更新应用。若未指定 `PYTHON`，`build.sh` 会优先使用本地的 `build/test-python`（可链接到备好依赖的解释器），否则使用 `python3`。
+
+安装包通过复测后，只更新 `/Applications/PDF Studio.app`。内容一致时保留原件，版本或构建号更旧、目标是符号链接或应用标识不符时停止。若应用仍在运行，脚本会等它正常退出。更新前会将旧版压缩至 `dist/Archive.noindex/` 并解包比对，随后原子替换。安装后验证失败时自动尝试恢复旧版。安装需要 macOS 允许写入「应用程序」目录。
 
 随应用提供隔离的 CPython 3.12 运行时与字体处理所需模块。只在分析或嵌入字体时启动。普通页面边界操作仍由原生引擎处理。第三方组件及版本见[发布审查](RELEASE_REVIEW.md)。
 

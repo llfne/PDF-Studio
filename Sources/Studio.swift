@@ -14,16 +14,18 @@ struct Response: Decodable {
     var changedImages, keptImages: Int?
 }
 struct Source: Identifiable {
+    // Reopening a changed path keeps its design ID but must invalidate every content cache.
+    let contentID = UUID()
     var id = UUID()
     let url: URL, password: String, pages: [PageSpec], encrypted: Bool, signed: Bool, warning: Bool
     let stamp: FileStamp?
     var details = DocumentDetails()
-    var imageSource: URL?
-    var importedPDF: URL?
+    var importFolder: RevisionFolder?
+    var importStamp: FileStamp?
     var origin: URL?
     var folder: RevisionFolder?
     var ancestry: [PageOrigin]?
-    var original: URL { origin ?? imageSource ?? url }
+    var original: URL { origin ?? url }
     var name: String { url.deletingPathExtension().lastPathComponent }
     var input: [String: String] { ["path": url.path, "password": password] }
     func check() throws {
@@ -157,6 +159,11 @@ struct Jump: Equatable {
 
 @MainActor final class Studio: ObservableObject {
     static let shared = Studio()
+    let isolated: Bool
+    init(isolated: Bool = false) {
+        self.isolated = isolated
+        self.prefs = isolated ? Preferences() : Preferences.read()
+    }
     var trackingSession = false
     var helpWindow: NSPanel?
     weak var mainWindow: NSWindow?
@@ -167,8 +174,9 @@ struct Jump: Equatable {
     @Published var future = [HistoryStep]()
     @Published var searching = false
     var restoring = false
-    @Published var prefs = Preferences.read() {
+    @Published var prefs: Preferences {
         didSet {
+            guard !isolated else { return }
             UserDefaults.standard.set(try? JSONEncoder().encode(prefs), forKey: Preferences.key)
         }
     }
@@ -241,22 +249,6 @@ struct Jump: Equatable {
     }
     var task: Task<Void, Never>?
     var pending = [URL]()
-    private var scratch = [URL]()
-    func releaseImports() {
-        for temp in scratch { try? FileManager.default.removeItem(at: temp) }
-        scratch.removeAll()
-    }
-    func prepareImage(_ image: URL) async throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("studio-" + UUID().uuidString)
-        try FileManager.default.createDirectory(
-            at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        scratch.append(folder)
-        return try await Task.detached(priority: .userInitiated) {
-            let url = folder.appendingPathComponent(image.deletingPathExtension().lastPathComponent + ".pdf")
-            try imagePDF([image], widthMM: 210).write(to: url, options: .withoutOverwriting)
-            return url
-        }.value
-    }
     var current: Source? { files.first { $0.id == selected } ?? files.first }
     var number: Int { min(max(0, page), max(0, (current?.pages.count ?? 1) - 1)) }
     var spec: PageSpec? { current?.pages[number] }
@@ -269,13 +261,15 @@ struct Jump: Equatable {
         jump = Jump(index: 0)
     }
     func remove(_ file: Source) {
-        if prefs.confirm
+        if !isolated && prefs.confirm
             && (file.folder != nil || (files.count == 1 && hasPending) || design.items[file.id] != nil)
             && !confirmDiscard("从列表移除这份工作副本？")
         {
             return
         }
         forget(file.id)
+        cleanDesign.items[file.id] = nil
+        chapterNames[file.id] = nil
         files.removeAll { $0.id == file.id }
         if files.isEmpty {
             past = []
@@ -286,11 +280,6 @@ struct Jump: Equatable {
             zoom = 1
             fitWidth = prefs.widthFit
             viewMode = .guides
-        }
-        if file.imageSource != nil,
-            let i = scratch.firstIndex(of: (file.importedPDF ?? file.url).deletingLastPathComponent())
-        {
-            try? FileManager.default.removeItem(at: scratch.remove(at: i))
         }
         if design.items[file.id] != nil {
             restoring = true
@@ -304,7 +293,7 @@ struct Jump: Equatable {
     func open() {
         guard busy.isEmpty, !tools else { return }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.pdf, .png, .jpeg, .tiff, .heic, .bmp]
+        panel.allowedContentTypes = [.pdf, .png, .jpeg, .tiff, .heic, .bmp] + OfficeImport.types
         panel.allowsMultipleSelection = true
         panel.prompt = "导入"
         if panel.runModal() == .OK { load(panel.urls) }
@@ -337,6 +326,76 @@ struct Jump: Equatable {
             load(urls)
         }
     }
+    func selectLoaded(_ original: URL) -> Bool {
+        guard let saved = files.first(where: { $0.original == original }),
+            saved.folder != nil || saved.importFolder == nil || (try? FileStamp(original)) == saved.importStamp,
+            (try? saved.check()) != nil
+        else { return false }
+        select(saved)
+        return true
+    }
+
+    func importSource(_ original: URL, office: URL?, interactive: Bool) async throws {
+        try Task.checkCancellation()
+        let image = UTType(filenameExtension: original.pathExtension)?.conforms(to: .image) == true
+        let converted = office != nil || image ? try RevisionFolder() : nil
+        let importStamp = converted == nil ? nil : try FileStamp(original)
+        let name = original.deletingPathExtension().lastPathComponent + ".pdf"
+        let url = converted?.url.appendingPathComponent(name) ?? original
+        if let office {
+            busy = "正在转为 PDF · " + original.lastPathComponent
+            try await OfficeImport.convert(original, using: office, to: url)
+        } else if image {
+            try await Task.detached(priority: .userInitiated) {
+                try imagePDF([original], widthMM: 210).write(to: url, options: .withoutOverwriting)
+            }.value
+        }
+        try Task.checkCancellation()
+        if let importStamp, try FileStamp(original) != importStamp {
+            throw Problem("文件在导入时已更改，请重试。")
+        }
+        let stamp = try FileStamp(url)
+        var password = ""
+        var attempt = 0
+        while true {
+            let pw = password
+            let r = try await Task.detached(priority: .userInitiated) { try Engine.read(url, pw) }
+                .value
+            try Task.checkCancellation()
+            if r.error == "password" || r.restricted == true {
+                guard interactive else { throw Problem("文稿需要密码，请先在窗口中手动解锁，再连接窗口。") }
+                let message =
+                    r.restricted == true
+                    ? "文档限制修改，请输入所有者密码。" : (attempt == 0 ? "此文档已加密，请输入打开密码。" : "密码不正确，请重试。")
+                guard let answer = prompt(url.lastPathComponent, message, secret: true) else { break }
+                password = answer
+                attempt += 1
+                continue
+            }
+            guard let pages = r.pages, !pages.isEmpty else { throw Problem(r.error ?? "没有可用页面") }
+            var source = Source(
+                url: url, password: password, pages: pages, encrypted: r.encrypted == true,
+                signed: r.signedForm == true, warning: r.warning == true, stamp: stamp,
+                details: r.details ?? DocumentDetails(), importFolder: converted,
+                importStamp: importStamp, origin: converted == nil ? nil : original)
+            try source.check()
+            if let i = files.firstIndex(where: { $0.original == original }) {
+                let previous = files[i]
+                if previous.folder != nil {
+                    select(previous)
+                    break
+                }
+                forget(previous.id, removing: false)
+                source.id = previous.id
+                files[i] = source
+            } else {
+                files.append(source)
+            }
+            select(source)
+            break
+        }
+    }
+
     func load(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
         let firstOpen = files.isEmpty
@@ -344,62 +403,41 @@ struct Jump: Equatable {
             pending += urls
             return
         }
-        busy = "正在读取 PDF"
+        busy = "正在导入文稿"
         notice = ""
         result = nil
         task = Task {
             defer { finish() }
             var errors = [String]()
+            var office: URL?
+            var requestedOffice = false
             for original in urls {
                 if Task.isCancelled { break }
-                if let saved = files.first(where: { $0.original == original && $0.imageSource == nil }),
-                    (try? saved.check()) != nil
-                {
-                    select(saved)
-                    continue
-                }
+                if selectLoaded(original) { continue }
                 busy = "正在读取 \(original.lastPathComponent)"
-                do {
-                    let image = UTType(filenameExtension: original.pathExtension)?.conforms(to: .image) == true
-                    let url = image ? try await prepareImage(original) : original
-                    let stamp = try FileStamp(url)
-                    var password = ""
-                    var attempt = 0
-                    while !Task.isCancelled {
-                        let pw = password
-                        let r = try await Task.detached(priority: .userInitiated) { try Engine.read(url, pw) }
-                            .value
-                        if Task.isCancelled { break }
-                        if r.error == "password" || r.restricted == true {
-                            let message =
-                                r.restricted == true
-                                ? "文档限制修改，请输入所有者密码。" : (attempt == 0 ? "此文档已加密，请输入打开密码。" : "密码不正确，请重试。")
-                            guard let answer = prompt(url.lastPathComponent, message, secret: true) else { break }
-                            password = answer
-                            attempt += 1
-                            continue
-                        }
-                        guard let pages = r.pages, !pages.isEmpty else { throw Problem(r.error ?? "没有可用页面") }
-                        let source = Source(
-                            url: url, password: password, pages: pages, encrypted: r.encrypted == true,
-                            signed: r.signedForm == true, warning: r.warning == true, stamp: stamp,
-                            details: r.details ?? DocumentDetails(), imageSource: image ? original : nil)
-                        try source.check()
-                        if let previous = files.first(where: { $0.original == original }) {
-                            if previous.folder != nil {
-                                select(previous)
-                                break
-                            }
-                            forget(previous.id)
-                        }
-                        files.removeAll { $0.original == original }
-                        files.append(source)
-                        select(source)
+                let isOffice = OfficeImport.accepts(original)
+                if isOffice && office == nil {
+                    if requestedOffice { continue }
+                    requestedOffice = true
+                    guard OfficeImport.installed != nil || confirmOfficeInstall() else { continue }
+                    do {
+                        office = try await OfficeImport.prepare { self.busy = $0 }
+                    } catch is CancellationError {
                         break
+                    } catch {
+                        errors.append("Office 转换组件 · " + error.localizedDescription)
+                        continue
                     }
-                } catch { errors.append(original.lastPathComponent + " · " + error.localizedDescription) }
+                }
+                do {
+                    try await importSource(original, office: isOffice ? office : nil, interactive: true)
+                } catch is CancellationError {
+                    break
+                } catch {
+                    errors.append(original.lastPathComponent + " · " + error.localizedDescription)
+                }
             }
-            if firstOpen, !files.isEmpty, errors.isEmpty, !prefs.startTool.isEmpty, !restoring {
+            if firstOpen, !files.isEmpty, errors.isEmpty, !prefs.startTool.isEmpty, !restoring, !Task.isCancelled {
                 DispatchQueue.main.async { self.openTool(self.prefs.startTool) }
             }
             if !files.isEmpty { log("已载入，工作区共 \(count) 页") }

@@ -56,7 +56,15 @@ struct Guide: View {
     var articles: [(String, String)] {
         let keys = model.prefs.shortcuts
         return [
-            ("快速入门", "将 PDF 或图片拖入窗口，或打开示例。\n在四边框输入毫米数，正数扩边，负数裁切。选择笔记纸并调整间距。\n切到成品核对尺寸。按导出按钮保存副本。"),
+            ("快速入门", "将 PDF、Word、PPT 或图片拖入窗口，或打开示例。\n在四边框输入毫米数，正数扩边，负数裁切。选择笔记纸并调整间距。\n切到成品核对尺寸。按导出按钮保存副本。"),
+            (
+                "Word 和 PPT",
+                "拖入 DOC、DOCX、PPT 或 PPTX，也可与 PDF 和图片一起导入。首次使用时可按提示安装 LibreOffice 组件，或使用「应用程序」中的官方 LibreOffice。\n转换在本机完成，原文件保持不变。可直接搜索、整理页面、扩边或合并。按 ⌘E 保存 PDF。\n请核对字体、分页、图表和公式。缺少字体或复杂排版可能造成差异。PPT 仅转换可见幻灯片的静态画面，不含备注页和动画。加密文件请先在原应用中导出 PDF。"
+            ),
+            (
+                "智能体与 MCP",
+                "接入客户端\n在「智能体」菜单选择「复制 MCP 客户端配置」，将配置添加到支持 stdio 的客户端，重新连接。服务随客户端启动，每个连接默认使用独立工作区。\n\n操作当前窗口\n选择「智能体 → 开启 MCP 窗口控制」，然后让智能体用 pdf_connect_window 连接 window，再用 pdf_workspace 查看文稿。顶部会显示共享状态。点「关闭控制」或退出应用即可撤销授权。\n\n试着告诉智能体「给当前讲义右侧增加 60 毫米方格纸，先预览第一页，确认后另存为新 PDF」。导出需指定新的绝对路径。私有工作区会在连接结束后释放，请及时导出。\n\n只接入可信客户端。文件在本机处理，但客户端可将文字和预览发给模型。Office 转换需提前安装组件。"
+            ),
             (
                 "页面设计",
                 "直接拖动蓝色控制点，按 ⇧ 同调四边，按 ⌥ 临时关闭吸附。点选输入框后，用上下键微调。联动仅作用于下一次修改。\n选择「笔记纸」可单独设置四边，四角使用上下边的纸样。底色与线色支持系统颜色面板中的 RGB 和十六进制输入。\n按住空格查看本次调整前的工作页。点底栏尺寸查看原页来源和工作副本尺寸。"
@@ -71,7 +79,10 @@ struct Guide: View {
                 "常见问题",
                 "纸样没有出现？先增加正边距，检查当前页是否在处理范围内。\n导出受阻？检查裁切量、原件是否被移动、文件重名及权限密码。\n原稿和工作页不同？应用到工作副本会固定本次变化，导入尺寸仍显示在底部。\n退出前请导出需要保留的修改。"
             ),
-            ("更新日志", "1.6.0   多边拖拽、分区纸张、尺寸对照、独立文稿设置、拼版、快捷工具与 DMG。\n1.5.0   笔记纸、扫描增强、阅读批注、智能压缩与隐私。"),
+            (
+                "更新日志",
+                "1.8.0   增加本机 MCP 智能体控制，修复重新导入、撤销、恢复与 DOC 转换问题。\n1.7.0   支持 Word、PowerPoint 本机转 PDF，按需安装转换组件。\n1.6.0   多边拖拽、分区纸张、尺寸对照、独立文稿设置、拼版、快捷工具与 DMG。\n1.5.0   笔记纸、扫描增强、阅读批注、智能压缩与隐私。"
+            ),
             ("第三方许可", "打开随应用提供的许可文件夹查看完整文本。包含 qpdf、IJG JPEG、PDFium、FontTools 等依赖的授权信息。"),
         ] + Tool.allCases.map { ($0.rawValue, $0.hint + "\n" + $0.instructions) }
     }
@@ -117,8 +128,17 @@ struct Guide: View {
                     }
                     Text(articles.first { $0.0 == topic }?.1 ?? "").font(.body).lineSpacing(7).textSelection(
                         .enabled)
-                    if topic == "第三方许可", let url = Bundle.main.resourceURL?.appendingPathComponent("Licenses") {
+                    if topic == "Word 和 PPT" {
+                        Button("Office 转换组件…") {
+                            model.helpWindow?.orderOut(nil)
+                            model.manageOffice()
+                        }.disabled(!model.busy.isEmpty || model.tools)
+                    } else if topic == "第三方许可",
+                        let url = Bundle.main.resourceURL?.appendingPathComponent("Licenses")
+                    {
                         Button("打开许可文件夹") { NSWorkspace.shared.open(url) }
+                    } else if topic == "智能体与 MCP" {
+                        Button("复制 MCP 客户端配置") { AgentMenu.copyConfiguration() }
                     } else if let t = Tool(rawValue: topic), model.current != nil, !model.tools {
                         Button("打开" + t.rawValue) {
                             model.helpWindow?.orderOut(nil)

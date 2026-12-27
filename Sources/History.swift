@@ -41,10 +41,9 @@ extension Source {
         var next = Source(
             url: target, password: password, pages: pages, encrypted: encrypted,
             signed: signed || info.signedForm == true, warning: info.warning == true, stamp: stamp,
-            details: info.details ?? DocumentDetails(), imageSource: imageSource)
+            details: info.details ?? DocumentDetails(), importFolder: importFolder)
         next.id = id
         next.origin = original
-        next.importedPDF = importedPDF ?? url
         next.folder = folder
         next.ancestry =
             pages.count == self.pages.count
@@ -77,11 +76,25 @@ extension Studio {
         record(HistoryStep(name: "文稿排序", swap: (files[a].id, files[b].id)))
         files.swapAt(a, b)
     }
-    func forget(_ id: UUID) {
+    func forget(_ id: UUID, removing: Bool = true) {
         for list in [\Studio.past, \Studio.future] {
-            self[keyPath: list].removeAll {
-                $0.file?.id == id || $0.snapshot?.items[id] != nil || $0.swap?.0 == id || $0.swap?.1 == id
+            // Snapshots cover every document. Walk in undo/redo order, pruning only
+            // the departing document and changes which now have no effect.
+            var current = design
+            if removing { current.items[id] = nil }
+            var kept = [HistoryStep]()
+            for var step in self[keyPath: list].reversed() {
+                if step.file?.id == id { continue }
+                if removing, step.swap?.0 == id || step.swap?.1 == id { continue }
+                if removing, var snapshot = step.snapshot {
+                    snapshot.items[id] = nil
+                    if snapshot == current && step.file == nil && step.swap == nil { continue }
+                    step.snapshot = snapshot
+                    current = snapshot
+                }
+                kept.append(step)
             }
+            self[keyPath: list] = kept.reversed()
         }
     }
     func travel(redo: Bool) {

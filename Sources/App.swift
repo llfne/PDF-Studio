@@ -9,10 +9,10 @@ final class Delegate: NSObject, NSApplicationDelegate {
             ? .terminateNow : .terminateCancel
     }
     func applicationWillTerminate(_ notification: Notification) {
+        WindowBridge.shared.stop()
         Studio.shared.rememberSession()
         Studio.shared.trackingSession = false
         UserDefaults.standard.removeObject(forKey: SessionState.key)
-        Studio.shared.releaseImports()
         RevisionFolder.cleanup()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -50,7 +50,17 @@ final class Delegate: NSObject, NSApplicationDelegate {
     }
 }
 #if !VIEW_TEST
-    @main struct PDFStudioApp: App {
+    @main enum StudioEntry {
+        @MainActor static func main() {
+            if CommandLine.arguments.dropFirst().first == "--mcp" {
+                MCPServer.run()
+            } else {
+                PDFStudioApp.main()
+            }
+        }
+    }
+
+    struct PDFStudioApp: App {
         @NSApplicationDelegateAdaptor(Delegate.self) var delegate
         @StateObject var studio = Studio.shared
         var body: some Scene {
@@ -67,7 +77,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
             }.defaultSize(width: 1240, height: 800)
                 .commands {
                     CommandGroup(replacing: .newItem) {
-                        Button("导入 PDF 或图片…") { studio.open() }.keyboardShortcut(studio.key("导入"))
+                        Button("导入文稿或图片…") { studio.open() }.keyboardShortcut(studio.key("导入"))
                         Button("导出…") { studio.export() }.keyboardShortcut(studio.key("导出")).disabled(
                             studio.files.isEmpty || !studio.busy.isEmpty)
                     }
@@ -75,13 +85,15 @@ final class Delegate: NSObject, NSApplicationDelegate {
                         Button("PDF Studio 使用指南") { studio.help("快速入门") }.keyboardShortcut(
                             "?", modifiers: .command)
                         Button("当前工具的帮助") { studio.help(studio.tools ? studio.startTool : "页面设计") }
-                        ForEach(["快速入门", "键盘快捷键", "常见问题", "更新日志", "第三方许可"], id: \.self) { topic in
+                        ForEach(["快速入门", "Word 和 PPT", "键盘快捷键", "常见问题", "更新日志", "第三方许可"], id: \.self) { topic in
                             Button(topic) { studio.help(topic) }
                         }
                         Divider()
+                        Button("Office 转换组件…") { studio.manageOffice() }.disabled(
+                            !studio.busy.isEmpty || studio.tools)
                         Button("打开示例文档") { studio.sample() }
                         Button("反馈问题…") { studio.visit("issues") }
-                        Button("GitHub 项目主页") { studio.visit("") }
+                        Button("🌟 去 GitHub 点个 Star") { studio.visit("") }
                     }
                     CommandGroup(after: .undoRedo) {
                         Button("撤销工作区修改") { studio.travel(redo: false) }.keyboardShortcut(
@@ -92,6 +104,9 @@ final class Delegate: NSObject, NSApplicationDelegate {
                             "z", modifiers: [.command, .option, .shift]
                         )
                         .disabled(studio.future.isEmpty || studio.tools || !studio.busy.isEmpty)
+                    }
+                    CommandMenu("智能体") {
+                        AgentMenu(model: studio)
                     }
                     CommandMenu("预览") {
                         Button("文稿工具箱") { studio.openTool() }.keyboardShortcut(
@@ -132,6 +147,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
 
 struct Content: View {
     @ObservedObject var model: Studio
+    @ObservedObject private var bridge = WindowBridge.shared
     @State private var dropping = false
     @State private var pendingEdit: (Source, String)?
     var body: some View {
@@ -154,6 +170,18 @@ struct Content: View {
                     Text(model.busy).lineLimit(2).frame(maxWidth: 320)
                     Button("停止") { model.task?.cancel() }.help("完成当前文件后停止")
                 }.padding(24).background(.thickMaterial, in: RoundedRectangle(cornerRadius: 16)).shadow(radius: 14)
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if bridge.enabled {
+                HStack(spacing: 10) {
+                    Image(systemName: "link").foregroundStyle(model.prefs.tint)
+                    Text("MCP 窗口控制已开启").fontWeight(.medium)
+                    Spacer()
+                    Button("关闭控制") { bridge.stop() }
+                }
+                .font(.callout).padding(.horizontal, 16).padding(.vertical, 6)
+                .background(model.prefs.tint.opacity(0.09))
             }
         }
         .tint(model.prefs.tint)
@@ -185,7 +213,7 @@ struct Content: View {
         .dropDestination(for: URL.self) { urls, _ in
             let list = urls.filter {
                 $0.isFileURL
-                    && ($0.pathExtension.lowercased() == "pdf"
+                    && ($0.pathExtension.lowercased() == "pdf" || OfficeImport.accepts($0)
                         || UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true)
             }
             guard !list.isEmpty else { return false }
@@ -221,7 +249,7 @@ struct Welcome: View {
         ZStack {
             Color(nsColor: .windowBackgroundColor)
             if model.prefs.startup == 1 {
-                Button("导入 PDF 或图片…") { model.open() }.buttonStyle(.borderedProminent)
+                Button("导入文稿或图片…") { model.open() }.buttonStyle(.borderedProminent)
             } else {
                 RadialGradient(
                     colors: [Color.accentColor.opacity(0.10), .clear], center: UnitPoint(x: 0.5, y: 0.34),
@@ -234,10 +262,10 @@ struct Welcome: View {
                         Button {
                             model.open()
                         } label: {
-                            Label("导入 PDF 或图片", systemImage: "plus").frame(width: 165, height: 25)
+                            Label("导入文稿或图片", systemImage: "plus").frame(width: 165, height: 25)
                         }
-                        .buttonStyle(.borderedProminent).controlSize(.large).help("选择 PDF 和图片文件  ⌘O")
-                        Text("也可拖入多份 PDF 或图片，混合合并").foregroundStyle(.secondary)
+                        .buttonStyle(.borderedProminent).controlSize(.large).help("选择 PDF、Word、PPT 或图片  ⌘O")
+                        Text("可混合拖入 PDF、Word、PPT 和图片").foregroundStyle(.secondary)
                     }.frame(width: 442, height: 133).background(
                         .background.opacity(0.48), in: RoundedRectangle(cornerRadius: 18)
                     )
@@ -254,7 +282,16 @@ struct Welcome: View {
                         Label("无损调整", systemImage: "crop")
                         Label("合并与拆分", systemImage: "square.stack")
                         Label("本机批处理", systemImage: "lock")
-                    }.foregroundStyle(.secondary).font(.callout).padding(.top, 32)
+                    }.foregroundStyle(.secondary).font(.callout).padding(.top, 14)
+                    Button {
+                        model.visit("")
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "star.fill").foregroundStyle(.yellow)
+                            Text("去 GitHub 点个 Star")
+                            Image(systemName: "arrow.up.right").font(.caption2)
+                        }
+                    }.buttonStyle(.link).font(.callout).help("打开 PDF Studio 项目主页")
                 }
             }
         }
@@ -270,7 +307,7 @@ struct Sidebar: View {
                 Text("页面").tag(true)
             }.labelsHidden().pickerStyle(.segmented).padding(12)
             if model.thumbnailMode, let file = model.current {
-                ThumbRail(file: file, model: model).id(file.url)
+                ThumbRail(file: file, model: model).id(file.contentID)
                 Button("整理页面…") { model.openTool(Tool.grid.rawValue) }.padding(12)
             } else {
                 HStack {
@@ -300,7 +337,10 @@ struct Sidebar: View {
                                                 ? (model.chapterNames[file.id] ?? file.name) : file.name
                                         ).lineLimit(1).truncationMode(.middle).fontWeight(.medium)
                                         Text(
-                                            "\(file.pages.count) 页" + (file.encrypted ? " · 已加密" : "")
+                                            "\(file.pages.count) 页"
+                                                + (OfficeImport.accepts(file.original)
+                                                    ? " · " + file.original.pathExtension.uppercased() : "")
+                                                + (file.encrypted ? " · 已加密" : "")
                                                 + (file.warning ? " · 需核对" : "")
                                                 + (file.folder != nil ? " · 工作副本" : "")
                                         ).font(.caption).opacity(0.78)
@@ -386,7 +426,7 @@ struct Workspace: View {
             }.buttonStyle(.borderless).padding(.horizontal, 16).frame(height: 54)
             Divider()
             if let file = model.current {
-                if model.searching { SearchPanel(model: model, file: file).id(file.url) }
+                if model.searching { SearchPanel(model: model, file: file).id(file.contentID) }
                 if model.viewMode == .compare {
                     HStack {
                         Text("工作页").font(.caption)

@@ -1,30 +1,54 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
-dmg="$PWD/dist/PDF-Studio-$version-arm64.dmg"
-work=$(mktemp -d /private/tmp/PDFStudio.XXXXXXXX)
-if [[ ${1:-} == --source ]]; then
-  contents="$PWD/build"
+root="$PWD"
+mode=${1:-}
+case "$mode" in
+  ''|--source|--install-local) ;;
+  *) echo "Usage: $0 [--source|--install-local]" >&2; exit 2 ;;
+esac
+mkdir -p build/Products.noindex build/modules
+work=$(mktemp -d "$root/build/Products.noindex/check.XXXXXXXX")
+mount="$work/image"
+mounted=false
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+cleanup() {
+  cd "$root"
+  if $mounted; then hdiutil detach "$mount" >/dev/null || return 1; fi
+  if [[ -d "$work/PDF Studio.app" ]]; then
+    "$lsregister" -u "$work/PDF Studio.app" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+if [[ $mode == --source ]]; then
+  contents="$PWD/build/Products.noindex"
   bins=("$contents/PDFStudio" "$contents/MacOS/PDFEngine" "$contents/MacOS/FontEngine")
   cp Resources/山海手记.pdf "$work/source.pdf"
 else
   echo "Isolated copy: $work"
-  mount="$work/image"
+  version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+  name="PDF-Studio-$version-arm64.dmg"
+  dmg="$root/dist/$name"
+  if [[ "$(cd dist && shasum -a 256 "$name")" != "$(cat "dist/SHA256SUMS-$version.txt")" || ! -s "$dmg" ]]; then
+    echo "DMG checksum mismatch: $name" >&2
+    exit 1
+  fi
   mkdir "$mount"
   hdiutil verify "$dmg" >/dev/null
   hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg" >/dev/null
-  trap 'hdiutil detach "$mount" >/dev/null' EXIT
+  mounted=true
   test "$(readlink "$mount/Applications")" = /Applications
   test -s "$mount/.DS_Store"
   /usr/bin/ditto "$mount/PDF Studio.app" "$work/PDF Studio.app"
+  contents="$work/PDF Studio.app/Contents"
+  diff -qr "$mount/PDF Studio.app/Contents" "$contents"
   hdiutil detach "$mount" >/dev/null
-  trap - EXIT
-  diff -qr "dist/PDF Studio.app/Contents" "$work/PDF Studio.app/Contents"
+  mounted=false
+  cmp Info.plist "$contents/Info.plist"
+  /usr/bin/codesign --verify --deep --strict --verbose=2 "$work/PDF Studio.app"
   echo "PASS: read-only DMG mount, Applications alias, copy, detach and bundle comparison"
   xcrun swift -module-cache-path build/modules Tests/Launch.swift "$work"
-  contents="$work/PDF Studio.app/Contents"
-  /usr/bin/codesign --verify --deep --strict --verbose=2 "$work/PDF Studio.app"
   bins=("$contents"/MacOS/*)
   cp "$contents/Resources/山海手记.pdf" "$work/source.pdf"
 fi
@@ -61,3 +85,8 @@ test -s merged.pdf
 echo "PASS expansion, crop, split and merge with empty PATH"
 echo '{"fontFaces":"/System/Library/Fonts/Helvetica.ttc"}' | isolated_engine | grep -q 'Helvetica'
 echo "PASS: bundled isolated Python and FontTools under empty PATH"
+if [[ $mode == --install-local ]]; then
+  cd "$root"
+  xcrun swift -module-cache-path build/modules Design/InstallLocal.swift "$work/PDF Studio.app"
+  "$lsregister" -f "/Applications/PDF Studio.app" || echo "Could not refresh Launch Services" >&2
+fi
