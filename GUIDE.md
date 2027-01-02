@@ -12,7 +12,7 @@
 
 ### 核对下载文件
 
-从 [2.1.0 发布页](https://github.com/llfne/PDF-Studio/releases/tag/v2.1.0) 选择对应文件，将 [SHA256SUMS-2.1.0.txt](https://github.com/llfne/PDF-Studio/releases/download/v2.1.0/SHA256SUMS-2.1.0.txt) 保存在同一目录。保留原始文件名，在 Mac 终端进入该目录，只运行对应平台的那一条命令。
+从 [2.1.0 发布页](https://github.com/llfne/MarginIsle/releases/tag/v2.1.0) 选择对应文件，将 [SHA256SUMS-2.1.0.txt](https://github.com/llfne/MarginIsle/releases/download/v2.1.0/SHA256SUMS-2.1.0.txt) 保存在同一目录。保留原始文件名，在 Mac 终端进入该目录，只运行对应平台的那一条命令。
 
 ```sh
 # Mac
@@ -25,13 +25,13 @@ grep -F 'MarginIsle-2.1.0-iOS-unsigned.ipa' SHA256SUMS-2.1.0.txt | shasum -a 256
 
 ### 在 Mac 上安装
 
-打开 [Mac 版 DMG](https://github.com/llfne/PDF-Studio/releases/download/v2.1.0/MarginIsle-2.1.0-arm64.dmg)，把「页边屿」拖到右侧「应用程序」，完成后推出磁盘映像，从「应用程序」启动。应用适用于 Apple 芯片 Mac，最低部署目标为 macOS 13，未在该版本实机验证。没有 Intel 安装包。应用采用本地签名，未经 Apple 公证，系统可能阻止首次打开。
+打开 [Mac 版 DMG](https://github.com/llfne/MarginIsle/releases/download/v2.1.0/MarginIsle-2.1.0-arm64.dmg)，把「页边屿」拖到右侧「应用程序」，完成后推出磁盘映像，从「应用程序」启动。应用适用于 Apple 芯片 Mac，最低部署目标为 macOS 13，未在该版本实机验证。没有 Intel 安装包。应用采用本地签名，未经 Apple 公证，系统可能阻止首次打开。
 
 ### 在 iPhone 和 iPad 上安装
 
-[通用 IPA](https://github.com/llfne/PDF-Studio/releases/download/v2.1.0/MarginIsle-2.1.0-iOS-unsigned.ipa) 是面向设备的未签名构建，供有签名工具和有效描述文件的用户使用。直接打开 IPA 不会安装。要在模拟器或自己的设备试用，可以直接运行源码，无需下载 IPA。
+[通用 IPA](https://github.com/llfne/MarginIsle/releases/download/v2.1.0/MarginIsle-2.1.0-iOS-unsigned.ipa) 是面向设备的未签名构建，供有签名工具和有效描述文件的用户使用。直接打开 IPA 不会安装。要在模拟器或自己的设备试用，可以直接运行源码，无需下载 IPA。
 
-1. 在装有完整 Xcode 的 Mac 上下载并解压 [2.1.0 源码](https://github.com/llfne/PDF-Studio/archive/refs/tags/v2.1.0.zip)。保持目录结构，打开 `Mobile/PDF Studio.xcodeproj`。工程引用仓库内的共用几何代码、示例、ZIPFoundation 和 PDF 核心库。
+1. 在装有完整 Xcode 的 Mac 上下载并解压 [2.1.0 源码](https://github.com/llfne/MarginIsle/archive/refs/tags/v2.1.0.zip)。保持目录结构，打开 `Mobile/PDF Studio.xcodeproj`。工程引用仓库内的共用几何代码、示例、ZIPFoundation 和 PDF 核心库。
 2. 在顶部方案选择 `PDF Studio`。如只想预览，选择一个已安装的 iPhone 或 iPad 模拟器，按 ⌘R。
 3. 要在自己的设备上运行，先在 Xcode 中登录 Apple 账户。选中工程里的 `PDFStudioMobile` 目标，在 `Signing & Capabilities` 选择自己的 Team，保持自动管理签名。若 Bundle Identifier 已被占用，改为自己唯一的标识符。
 4. 连接设备并按提示信任这台 Mac，按设备提示开启开发者模式。把运行目标改为该设备后按 ⌘R。真机安装受账户、描述文件和签名有效期限制。
@@ -121,7 +121,7 @@ grep -F 'MarginIsle-2.1.0-iOS-unsigned.ipa' SHA256SUMS-2.1.0.txt | shasum -a 256
 
 选页导出按文稿页序排列，沿用原有的奇偶页和指定页段设置。导出的 PDF 会合并笔迹，原书签层级、表单、链接、批注交互和数字签名等可能丢失。导入的图片放入 PDF 时最长边上限为 4800 像素。
 
-资料库右上角「关于与帮助」提供[隐私政策](https://llfne.github.io/PDF-Studio/privacy.html)和[使用帮助与反馈](https://llfne.github.io/PDF-Studio/support.html)。处理敏感材料时，请核对存储位置和分享对象，避免将私人文稿、截图和密码贴到公开反馈中。
+资料库右上角「关于与帮助」提供[隐私政策](https://llfne.github.io/MarginIsle/privacy.html)和[使用帮助与反馈](https://llfne.github.io/MarginIsle/support.html)。处理敏感材料时，请核对存储位置和分享对象，避免将私人文稿、截图和密码贴到公开反馈中。
 
 ### 扫描件转可搜索讲义
 
@@ -179,7 +179,7 @@ grep -F 'MarginIsle-2.1.0-iOS-unsigned.ipa' SHA256SUMS-2.1.0.txt | shasum -a 256
 - **从旧版升级**　以前按需下载的组件不会被 2.1.0 使用。如果不再运行旧版，可在退出应用后检查 `~/Library/Application Support/PDF Studio/PlugIns/`，按需移除旧版下载的 LibreOffice 组件。
 - **排版检查**　转换使用本机字体并保留原页面比例，图片不降采样。请核对换行、分页、公式、图表和浮动图片。缺少原字体时会使用替代字体。PPT 转成可见幻灯片的静态页面，隐藏页、演讲者备注和动画不会加入。需要逐字对齐或文档有打开密码时，建议先在原应用中导出 PDF。
 
-喜欢这个项目，可以从 Mac 欢迎页或「帮助 → 去 GitHub 点个 Star」，或移动端「关于与帮助 → 在 GitHub 给项目点星」打开[项目主页](https://github.com/llfne/PDF-Studio)，点右上角的 Star。
+喜欢这个项目，可以从 Mac 欢迎页或「帮助 → 去 GitHub 点个 Star」，或移动端「关于与帮助 → 在 GitHub 给项目点星」打开[项目主页](https://github.com/llfne/MarginIsle)，点右上角的 Star。
 
 ## 智能体与 MCP
 

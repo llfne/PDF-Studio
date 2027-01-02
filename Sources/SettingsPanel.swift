@@ -19,7 +19,7 @@ extension Studio {
     func key(_ name: String) -> KeyEquivalent { KeyEquivalent(prefs.shortcuts[name]?.first ?? "o") }
     func sample() { if let url = Bundle.main.url(forResource: "山海手记", withExtension: "pdf") { load([url]) } }
     func visit(_ page: String) {
-        if let link = URL(string: "https://github.com/llfne/PDF-Studio/" + page) { NSWorkspace.shared.open(link) }
+        if let link = URL(string: "https://github.com/llfne/MarginIsle/" + page) { NSWorkspace.shared.open(link) }
     }
 }
 struct SettingsPanel: View {

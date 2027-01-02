@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MobileGuide: View {
     @ObservedObject var studio: MobileStudio
-    private let guide = "https://llfne.github.io/PDF-Studio/"
+    private let guide = "https://llfne.github.io/MarginIsle/"
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.1"
     }
@@ -41,7 +41,7 @@ struct MobileGuide: View {
                 Section {
                     Link(destination: URL(string: guide + "privacy.html")!) { Label("隐私政策", systemImage: "hand.raised") }
                     Link(destination: URL(string: guide + "support.html")!) { Label("使用帮助与反馈", systemImage: "questionmark.circle") }
-                    Link(destination: URL(string: "https://github.com/llfne/PDF-Studio")!) {
+                    Link(destination: URL(string: "https://github.com/llfne/MarginIsle")!) {
                         Label("在 GitHub 给项目点星", systemImage: "star")
                     }
                 } header: { Text("隐私与支持") } footer: {

@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://llfne.github.io/PDF-Studio/"><img src="docs/cover.png" width="100%" alt="页边屿 MarginIsle 2.1 · 在 Mac、iPad 和 iPhone 上整理讲义，给 PDF 留出手写空间"></a>
+  <a href="https://llfne.github.io/MarginIsle/"><img src="docs/cover.png" width="100%" alt="页边屿 MarginIsle 2.1 · 在 Mac、iPad 和 iPhone 上整理讲义，给 PDF 留出手写空间"></a>
 </p>
 
 <p align="center">
-  <a href="https://llfne.github.io/PDF-Studio/?device=mac"><b>Mac</b></a>　·　<a href="https://llfne.github.io/PDF-Studio/?device=ipad"><b>iPad</b></a>　·　<a href="https://llfne.github.io/PDF-Studio/?device=iphone"><b>iPhone</b></a>　·　<a href="https://llfne.github.io/PDF-Studio/#paper">试用纸样</a>　·　<a href="#接入-mcp">接入 MCP</a>　·　<a href="GUIDE.md">使用指南</a>
+  <a href="https://llfne.github.io/MarginIsle/?device=mac"><b>Mac</b></a>　·　<a href="https://llfne.github.io/MarginIsle/?device=ipad"><b>iPad</b></a>　·　<a href="https://llfne.github.io/MarginIsle/?device=iphone"><b>iPhone</b></a>　·　<a href="https://llfne.github.io/MarginIsle/#paper">试用纸样</a>　·　<a href="#接入-mcp">接入 MCP</a>　·　<a href="GUIDE.md">使用指南</a>
 </p>
 
 # 页边屿 MarginIsle 2.1.0
@@ -16,14 +16,14 @@
 
 | 设备 | 下载 2.1.0 | 系统要求 | 安装方式 |
 | --- | --- | --- | --- |
-| Mac | [DMG · 350.4 MB](https://github.com/llfne/PDF-Studio/releases/download/v2.1.0/MarginIsle-2.1.0-arm64.dmg) | Apple 芯片 · macOS 13+ | [拖入「应用程序」](GUIDE.md#在-mac-上安装)，本地签名，未经 Apple 公证 |
-| iPad | [未签名 IPA · 3.23 MB](https://github.com/llfne/PDF-Studio/releases/download/v2.1.0/MarginIsle-2.1.0-iOS-unsigned.ipa) | iPadOS 16+ | [自行签名或用 Xcode 运行](GUIDE.md#在-iphone-和-ipad-上安装) |
-| iPhone | [未签名 IPA · 3.23 MB](https://github.com/llfne/PDF-Studio/releases/download/v2.1.0/MarginIsle-2.1.0-iOS-unsigned.ipa) | iOS 16+ | [自行签名或用 Xcode 运行](GUIDE.md#在-iphone-和-ipad-上安装) |
+| Mac | [DMG · 350.4 MB](https://github.com/llfne/MarginIsle/releases/download/v2.1.0/MarginIsle-2.1.0-arm64.dmg) | Apple 芯片 · macOS 13+ | [拖入「应用程序」](GUIDE.md#在-mac-上安装)，本地签名，未经 Apple 公证 |
+| iPad | [未签名 IPA · 3.23 MB](https://github.com/llfne/MarginIsle/releases/download/v2.1.0/MarginIsle-2.1.0-iOS-unsigned.ipa) | iPadOS 16+ | [自行签名或用 Xcode 运行](GUIDE.md#在-iphone-和-ipad-上安装) |
+| iPhone | [未签名 IPA · 3.23 MB](https://github.com/llfne/MarginIsle/releases/download/v2.1.0/MarginIsle-2.1.0-iOS-unsigned.ipa) | iOS 16+ | [自行签名或用 Xcode 运行](GUIDE.md#在-iphone-和-ipad-上安装) |
 
 > [!IMPORTANT]
 > Mac 首次启动可能被系统拦截。iPhone 和 iPad 使用同一个未签名 IPA，下载后不能直接安装。系统版本为最低部署目标，移动端验证使用 iOS 27.3 模拟器，尚未验证真机或 iOS 16。由 PDF Studio 升级时先备份重要文稿，保留原应用标识。Mac 使用 MCP 的用户请[更新应用路径](#接入-mcp)。
 
-[2.1 发布说明](https://github.com/llfne/PDF-Studio/releases/tag/v2.1.0) · [版本记录](https://github.com/llfne/PDF-Studio/releases) · [SHA-256 清单](https://github.com/llfne/PDF-Studio/releases/download/v2.1.0/SHA256SUMS-2.1.0.txt) · [校验方法](GUIDE.md#安装与校验) · [验证范围](RELEASE_REVIEW.md)
+[2.1 发布说明](https://github.com/llfne/MarginIsle/releases/tag/v2.1.0) · [版本记录](https://github.com/llfne/MarginIsle/releases) · [SHA-256 清单](https://github.com/llfne/MarginIsle/releases/download/v2.1.0/SHA256SUMS-2.1.0.txt) · [校验方法](GUIDE.md#安装与校验) · [验证范围](RELEASE_REVIEW.md)
 
 ## 手机和平板上的新功能
 
@@ -32,7 +32,7 @@
 - **整理扫描件**　添加中英文 OCR 文字层，压缩图片、转灰度、加水印和页码。选 2、4、6、9 合 1 或小册子，预览后可以继续编辑副本。
 - **交付副本**　按书签、来源或固定页数拆分，导出 PDF 或逐页 PNG。可为输出 PDF 设置密码与权限，或用隐私涂销生成整份图片版副本。
 
-[移动端帮助](https://llfne.github.io/PDF-Studio/support.html) · [隐私政策](https://llfne.github.io/PDF-Studio/privacy.html) · [纸样在线体验](https://llfne.github.io/PDF-Studio/#paper)
+[移动端帮助](https://llfne.github.io/MarginIsle/support.html) · [隐私政策](https://llfne.github.io/MarginIsle/privacy.html) · [纸样在线体验](https://llfne.github.io/MarginIsle/#paper)
 
 ## 大型 PDF 实测
 
@@ -164,14 +164,14 @@ codex mcp get pdf_studio
 ## 从源码构建
 
 ```sh
-git clone --branch v2.1.0 https://github.com/llfne/PDF-Studio.git
-cd PDF-Studio
+git clone --branch v2.1.0 https://github.com/llfne/MarginIsle.git
+cd MarginIsle
 ```
 
 - **iPhone 和 iPad**　运行 `open "Mobile/PDF Studio.xcodeproj"`，选择 `PDF Studio` 方案和模拟器，按 ⌘R。运行到真机需配置签名。用 `bash Mobile/package.sh` 构建并校验通用未签名 IPA。
 - **Mac**　按[构建和测试指南](GUIDE.md#构建和测试)准备依赖，运行 `bash Tests/test.sh`。通过后运行 `bash build.sh --package-only` 封装，再用 `bash Tests/standalone.sh` 复测 DMG。
 
-[发布审查](RELEASE_REVIEW.md) · [Mac 第三方组件](Vendor/README.md) · [许可文件](Resources/Licenses) · [移动端 ZIPFoundation 许可](Mobile/Studio/ZIPFoundation-LICENSE.txt) · [移动端 qpdf 与 JPEG 许可](Mobile/Studio/PDFCore-LICENSE.txt) · [重建静态库](Mobile/Vendor/PDFCore/README.md) · [反馈问题](https://github.com/llfne/PDF-Studio/issues) · [在 GitHub 点个 🌟](https://github.com/llfne/PDF-Studio)
+[发布审查](RELEASE_REVIEW.md) · [Mac 第三方组件](Vendor/README.md) · [许可文件](Resources/Licenses) · [移动端 ZIPFoundation 许可](Mobile/Studio/ZIPFoundation-LICENSE.txt) · [移动端 qpdf 与 JPEG 许可](Mobile/Studio/PDFCore-LICENSE.txt) · [重建静态库](Mobile/Vendor/PDFCore/README.md) · [反馈问题](https://github.com/llfne/MarginIsle/issues) · [在 GitHub 点个 🌟](https://github.com/llfne/MarginIsle)
 
 Mac 版随附的 LibreOffice 26.8.4.1 保留上游许可和签名。[对应版本源码](https://download.documentfoundation.org/libreoffice/src/26.8.4/) · [源代码标签](https://git.libreoffice.org/core/+/refs/tags/libreoffice-26.8.4.1)
 
