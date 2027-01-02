@@ -1,7 +1,7 @@
 import AppKit
 
 let work = URL(fileURLWithPath: CommandLine.arguments[1])
-let app = work.appendingPathComponent("PDF Studio.app")
+let app = work.appendingPathComponent("页边屿.app")
 let process = Process()
 process.currentDirectoryURL = work
 process.executableURL = app.appendingPathComponent("Contents/MacOS/PDFStudio")

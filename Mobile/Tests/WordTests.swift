@@ -18,7 +18,7 @@ final class WordTests: XCTestCase {
         try Self.document(body, in: dir)
     }
 
-    static func document(_ body: String, in dir: URL) throws -> URL {
+    static func document(_ body: String, in dir: URL, styles: String? = nil) throws -> URL {
         let url = dir.appendingPathComponent("讲义.docx")
         let zip = try Archive(url: url, accessMode: .create)
         func put(_ name: String, _ value: Data) throws {
@@ -36,12 +36,15 @@ final class WordTests: XCTestCase {
                 <w:pgMar w:left="1440" w:right="1440" w:top="1440" w:bottom="1440"/></w:sectPr>
             </w:body></w:document>
             """
+        let styleLink = styles == nil ? "" : #"<Relationship Id="st" Type="styles" Target="styles.xml"/>"#
         let rels = """
             <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+             \(styleLink)
              <Relationship Id="im" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/swatch.png"/>
             </Relationships>
             """
         try put("word/document.xml", Data(xml.utf8))
+        if let styles { try put("word/styles.xml", Data(styles.utf8)) }
         try put("word/_rels/document.xml.rels", Data(rels.utf8))
         try put("word/media/swatch.png", try XCTUnwrap(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAFElEQVR4nGO8JKHFAANMcBYDAwMAGtYBGH40JfkAAAAASUVORK5CYII=")))
         return url

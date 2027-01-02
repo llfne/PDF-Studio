@@ -14,38 +14,45 @@ struct EditorView: View {
     @State private var inspector = true
     @State private var rail = true
     @State private var jump = false
+    @State private var reading = false
+    @State private var zoom = 100
+    @State private var resetZoom = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var destination = ""
     @State private var deleting = false
 
     var body: some View {
         GeometryReader { proxy in
-            let wide = proxy.size.width >= 720 && proxy.size.height >= 520
+            let wide = proxy.size.width >= 790 && proxy.size.height >= 520
             let showRail = wide && rail
             let showInspector = wide && inspector
+            let railWidth: CGFloat = proxy.size.width > 950 ? 134 : 106
+            let inspectorWidth: CGFloat = proxy.size.width > 950 ? 306 : 272
+            let canvasWidth = proxy.size.width - (showRail ? railWidth : 0) - (showInspector ? inspectorWidth : 0)
             VStack(spacing: 0) {
                 header(wide: wide)
                 Divider()
                 HStack(spacing: 0) {
                     if showRail {
-                        thumbnails.frame(width: proxy.size.width > 950 ? 134 : 106)
+                        thumbnails.frame(width: railWidth)
                         Divider()
                     }
                     VStack(spacing: 0) {
                         canvas(wide: wide)
                         Divider()
-                        if wide { desktopTools } else { mobileTools }
+                        if wide { desktopTools(small: canvasWidth < 470) } else { mobileTools }
                     }
                     if showInspector {
                         Divider()
                         EditorInspector(studio: studio, compact: false) { inspector = false }
-                            .frame(width: proxy.size.width > 950 ? 306 : 272)
+                            .frame(width: inspectorWidth)
                     }
                 }
             }
             .background(Color(uiColor: .systemBackground))
         }
-        .tint(Color(red: 0.15, green: 0.36, blue: 0.91))
         .disabled(!studio.busy.isEmpty)
+        .fullScreenCover(isPresented: $reading) { ReadingView(studio: studio) }
         .sheet(item: $overlay, onDismiss: exportAfterDismissal) { selected in
             if selected == .design {
                 EditorInspector(studio: studio, compact: true) { overlay = nil }
@@ -73,6 +80,7 @@ struct EditorView: View {
             Button("删除页面", role: .destructive) { studio.remove(studio.index) }
             Button("取消", role: .cancel) {}
         }
+        .onChange(of: studio.current?.id) { _ in zoom = 100 }
         .onChange(of: studio.recipe) { _ in original = false }
         .onChange(of: studio.error) { if $0 != nil { overlay = nil } }
     }
@@ -97,7 +105,7 @@ struct EditorView: View {
             if wide {
                 icon(rail ? "收起缩略图" : "显示缩略图", "sidebar.left") { rail.toggle() }
             }
-            Text(studio.current?.name ?? "PDF Studio")
+            Text(studio.projectTitle)
                 .font(.headline).lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
             icon("撤销", "arrow.uturn.backward") { studio.undo() }
@@ -108,6 +116,12 @@ struct EditorView: View {
                 icon(inspector ? "收起设计面板" : "显示设计面板", "sidebar.right") { inspector.toggle() }
             }
             Menu {
+                Button {
+                    studio.export(saveToFiles: true)
+                } label: {
+                    Label("保存到文件", systemImage: "folder")
+                }
+                .keyboardShortcut("s")
                 Button {
                     studio.export()
                 } label: {
@@ -124,6 +138,12 @@ struct EditorView: View {
                     } label: {
                         Label("选择页面导出…", systemImage: "checkmark.circle")
                     }
+                }
+                Divider()
+                Button {
+                    studio.panel = .delivery
+                } label: {
+                    Label("拆分、图片与加密", systemImage: "lock.doc")
                 }
             } label: {
                 HStack(spacing: 5) {
@@ -151,7 +171,7 @@ struct EditorView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 12) {
-                        ForEach(Array(studio.pages.enumerated()), id: \.element.id) { i, page in
+                        ForEach(IndexedPages(studio.pages), id: \.element.id) { i, page in
                             Button {
                                 studio.index = i
                             } label: {
@@ -179,7 +199,11 @@ struct EditorView: View {
                 }
                 .onAppear { if let id = studio.current?.id { proxy.scrollTo(id, anchor: .center) } }
                 .onChange(of: studio.current?.id) { id in
-                    if let id { withAnimation(.easeOut(duration: 0.18)) { proxy.scrollTo(id, anchor: .center) } }
+                    if let id {
+                        withAnimation(reduceMotion || studio.pages.count >= 512 ? nil : .easeOut(duration: 0.18)) {
+                            proxy.scrollTo(id, anchor: .center)
+                        }
+                    }
                 }
             }
             Divider()
@@ -195,7 +219,8 @@ struct EditorView: View {
                 let design = original ? Recipe() : studio.recipe
                 EditorPreview(
                     page: displayed, index: studio.index, recipe: design,
-                    pixels: wide ? 2200 : 1660, zoomable: true, swipe: advance
+                    pixels: zoom >= 150 ? 3000 : wide ? 2200 : 1660, zoomable: true, swipe: advance,
+                    resetZoom: resetZoom, zoomChanged: { zoom = $0 }
                 )
                 .id(page.id)
                 if let size = try? MobileEngine.size(displayed, recipe: design, index: studio.index) {
@@ -204,7 +229,8 @@ struct EditorView: View {
                         Text("\(decimal(size.width * 25.4 / 72, 1)) × \(decimal(size.height * 25.4 / 72, 1)) mm")
                             .monospacedDigit()
                     }
-                    .foregroundStyle(.secondary).font(.caption).padding(.horizontal, 6)
+                    .foregroundStyle(original ? Color.accentColor : .secondary).font(.caption)
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6)
                 }
             }
             pageNavigation
@@ -225,20 +251,56 @@ struct EditorView: View {
     }
 
     private var pageNavigation: some View {
-        HStack(spacing: 2) {
-            icon("上一页", "chevron.left") { advance(-1) }.disabled(studio.index == 0)
+        HStack(spacing: 0) {
             Button {
-                destination = ""
-                jump = true
+                reading = true
             } label: {
-                Text("\(studio.index + 1)  /  \(studio.pages.count)")
-                    .font(.subheadline.monospacedDigit().weight(.medium))
-                    .foregroundStyle(.primary).frame(minWidth: 62, minHeight: 44)
+                Label("阅读", systemImage: "book")
+                    .font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
             }
-            .accessibilityLabel("跳转到页面，共 \(studio.pages.count) 页")
-            icon("下一页", "chevron.right") { advance(1) }.disabled(studio.index + 1 >= studio.pages.count)
+            .accessibilityLabel("专注阅读")
+            .accessibilityHint("以单页、双页或连续滚动查看成品")
+            .keyboardShortcut("r")
+            HStack(spacing: 0) {
+                icon("上一页", "chevron.left") { advance(-1) }.disabled(studio.index == 0)
+                    .keyboardShortcut(.leftArrow, modifiers: [])
+                Button {
+                    destination = ""
+                    jump = true
+                } label: {
+                    Text("\(studio.index + 1) / \(studio.pages.count)")
+                        .font(.subheadline.monospacedDigit().weight(.medium))
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                        .foregroundStyle(.primary).frame(minWidth: 54, minHeight: 44)
+                }
+                .accessibilityLabel("跳转到页面，共 \(studio.pages.count) 页")
+                .accessibilityValue("当前第 \(studio.index + 1) 页")
+                .accessibilityIdentifier("editorPosition")
+                .keyboardShortcut("g")
+                icon("下一页", "chevron.right") { advance(1) }.disabled(studio.index + 1 >= studio.pages.count)
+                    .keyboardShortcut(.rightArrow, modifiers: [])
+            }
+            .background(.regularMaterial, in: Capsule())
+            .layoutPriority(1)
+            Group {
+                if zoom > 100 {
+                    Button {
+                        resetZoom += 1
+                    } label: {
+                        Text("\(zoom)%").font(.caption.monospacedDigit().weight(.semibold))
+                            .lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("还原缩放")
+                    .keyboardShortcut("0")
+                } else {
+                    icon("搜索文稿", "magnifyingglass") { overlay = .search }
+                        .keyboardShortcut("f")
+                }
+            }
+            .frame(minWidth: 44, maxWidth: .infinity)
         }
-        .padding(.bottom, 2)
+        .padding(.vertical, 6)
     }
 
     private func toolLabel(_ label: String, _ symbol: String, small: Bool) -> some View {
@@ -258,9 +320,24 @@ struct EditorView: View {
                 Label("添加文稿或图片", systemImage: "plus")
             }
             Button {
+                studio.panel = .notebook
+            } label: {
+                Label("插入笔记纸", systemImage: "doc.badge.plus")
+            }
+            Button {
                 overlay = .search
             } label: {
                 Label("搜索文稿", systemImage: "magnifyingglass")
+            }
+            Button {
+                studio.panel = .bookmarks
+            } label: {
+                Label("书签目录", systemImage: "bookmark")
+            }
+            Button {
+                studio.panel = .redact
+            } label: {
+                Label("隐私涂销", systemImage: "eraser")
             }
             Button {
                 studio.recognize()
@@ -325,27 +402,37 @@ struct EditorView: View {
             } label: {
                 toolLabel("手写", "pencil.tip", small: true)
             }
+            Button {
+                studio.panel = .tools
+            } label: {
+                toolLabel("工具", "wrench.and.screwdriver", small: true)
+            }
             comparison(small: true)
             editMenu(small: true)
         }
         .tint(.primary).padding(.vertical, 5)
     }
 
-    private var desktopTools: some View {
+    private func desktopTools(small: Bool) -> some View {
         HStack(spacing: 0) {
             Button {
                 overlay = .pages
             } label: {
-                toolLabel("页面", "square.grid.2x2", small: false)
+                toolLabel("页面", "square.grid.2x2", small: small)
             }
             Button {
                 original = false
                 studio.draw()
             } label: {
-                toolLabel("手写", "pencil.tip", small: false)
+                toolLabel("手写", "pencil.tip", small: small)
             }
-            comparison(small: false)
-            editMenu(small: false)
+            Button {
+                studio.panel = .tools
+            } label: {
+                toolLabel("工具", "wrench.and.screwdriver", small: small)
+            }
+            comparison(small: small)
+            editMenu(small: small)
         }
         .tint(.primary).padding(.vertical, 3)
     }

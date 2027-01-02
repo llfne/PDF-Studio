@@ -470,7 +470,7 @@ enum LegacyOCR {
         return result
     }
     static func export(_ records: Pages, pages: [PageSpec]) -> Data {
-        let root = element("PDF信息", ["程序版本": "0.3.3", "程序名称": "PDF Studio", "页数": String(pages.count)])
+        let root = element("PDF信息", ["程序版本": "0.3.3", "程序名称": "页边屿", "页数": String(pages.count)])
         for number in records.keys.sorted() where number > 0 && number <= pages.count {
             let p = pages[number - 1]
             let base = p.pdfPoint(0, p.height)

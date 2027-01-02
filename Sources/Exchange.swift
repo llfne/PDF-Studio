@@ -96,7 +96,7 @@ struct LegacyDocument {
 }
 func infoXML(_ marks: [Mark], meta: [String: String], extras: LegacyInfo = LegacyInfo(), pages: Int? = nil) -> Data
 {
-    var head = ["程序名称": "PDF Studio", "程序版本": "0.3.3"]
+    var head = ["程序名称": "页边屿", "程序版本": "0.3.3"]
     if let pages { head["页数"] = String(pages) }
     let root = element("PDF信息", head)
     root.addChild(element("度量单位", ["单位": "点"]))

@@ -29,8 +29,8 @@ for scale in [1, 2] {
             at: NSPoint(x: (CGFloat(w) - size.width) / 2, y: CGFloat(h) - fromTop - size.height),
             withAttributes: attrs)
     }
-    centered("PDF Studio", fromTop: 54, font: .systemFont(ofSize: 34, weight: .bold), color: navy)
-    centered("将 PDF Studio 拖入「应用程序」文件夹", fromTop: 104, font: .systemFont(ofSize: 15, weight: .medium), color: navy)
+    centered("页边屿 · MarginIsle", fromTop: 54, font: .systemFont(ofSize: 34, weight: .bold), color: navy)
+    centered("将 页边屿 拖入「应用程序」文件夹", fromTop: 104, font: .systemFont(ofSize: 15, weight: .medium), color: navy)
     let line = NSBezierPath()
     line.move(to: NSPoint(x: 288, y: 200))
     line.line(to: NSPoint(x: 371, y: 200))

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 @main struct StudioApp: App {
     @StateObject private var studio = MobileStudio()
     @Environment(\.scenePhase) private var phase
+    @State private var ownerPassword = ""
     @State private var selection = [PhotosPickerItem]()
     private let types: [UTType] = [.pdf, .image] + ["docx","pptx"].compactMap { UTType(filenameExtension: $0) }
 
@@ -19,7 +20,21 @@ import UniformTypeIdentifiers
                 .disabled(!studio.busy.isEmpty)
                 if !studio.busy.isEmpty {
                     Color.black.opacity(0.12).ignoresSafeArea()
-                    ProgressView(studio.busy).padding(26).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    VStack(spacing: 16) {
+                        if let value = studio.fraction {
+                            ProgressView(value: value) {
+                                Text(studio.busy).font(.subheadline.weight(.medium))
+                            } currentValueLabel: {
+                                Text(value, format: .percent).monospacedDigit()
+                            }
+                        } else { ProgressView(studio.busy) }
+                        if let cancel = studio.cancelOperation {
+                            Button("取消处理", role: .cancel, action: cancel).frame(minHeight: 44)
+                        }
+                    }
+                    .padding(24).frame(maxWidth: 340)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18)).padding()
+
                 } else if !studio.toast.isEmpty {
                     VStack {
                         Text(studio.toast).font(.subheadline).padding().background(.thickMaterial, in: Capsule())
@@ -27,12 +42,16 @@ import UniformTypeIdentifiers
                     }.padding(.top, 60).allowsHitTesting(false)
                 }
             }
-            .tint(Color(red: 0.15, green: 0.36, blue: 0.91))
-            .onOpenURL { url in
-                if studio.busy.isEmpty && studio.panel == nil { studio.load([url]) }
-                else { studio.error = "请先完成当前操作，再重新打开文件。" }
+            .tint(Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.42, green: 0.71, blue: 1, alpha: 1) : UIColor(red: 0.14, green: 0.33, blue: 0.85, alpha: 1) }))
+            .onOpenURL { url in studio.openExternal(url) }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                Task { await SheetImages.shared.discardCachedImages() }
             }
-            .onChange(of: phase) { if $0 == .background { studio.save() } }
+            .onChange(of: phase) {
+                guard $0 == .background else { return }
+                studio.save()
+                Task { await SheetImages.shared.discardCachedImages() }
+            }
             .confirmationDialog("添加页面", isPresented: $studio.adding) {
                 Button("从文件导入") { studio.files = true }
                 Button("从照片导入") { studio.photos = true }
@@ -51,15 +70,38 @@ import UniformTypeIdentifiers
                 studio.collect(items.count) { try await items[$0].loadTransferable(type: Data.self) }
             }
             .fullScreenCover(isPresented: $studio.camera) { Scanner(studio: studio).ignoresSafeArea() }
+            .fullScreenCover(isPresented: $studio.handwriting) { InkView(studio: studio).interactiveDismissDisabled() }
             .sheet(item: $studio.panel) { panel in
                 switch panel {
-                case .ink: InkView(studio: studio).interactiveDismissDisabled()
                 case .result(let url): SharePDF(url: url)
+                case .saveCopy(let file):
+                    SaveCopyPicker(file: file) { name in
+                        studio.panel = nil
+                        if let name { studio.inform("已保存「\(name)」") }
+                    }
                 case .text(let text): Details(studio: studio, text: text)
-                case .info: Details(studio: studio, text: nil)
+                case .notebook: NotebookView(studio: studio)
+                case .tools: ToolsView(studio: studio)
+                case .delivery: DeliveryView(studio: studio)
+                case .bookmarks: BookmarksView(studio: studio)
+                case .redact: RedactView(studio: studio)
+                case .info: MobileGuide(studio: studio)
                 }
             }
-            .alert("PDF Studio", isPresented: Binding(get: { studio.error != nil }, set: { if !$0 { studio.error = nil } })) {
+            .alert("打开加密 PDF", isPresented: Binding(get: { studio.protectedName != nil }, set: { _ in })) {
+                SecureField("权限密码", text: $ownerPassword)
+                Button("取消", role: .cancel) {
+                    ownerPassword = ""
+                    studio.answerPassword(nil)
+                }
+                Button("打开") {
+                    studio.answerPassword(ownerPassword)
+                    ownerPassword = ""
+                }
+            } message: {
+                Text("编辑「\(studio.protectedName ?? "")」需要所有者密码。原件保持加密，密码不保存。书签、手写和普通导出不加密，分享前请在导出设置选择加密。")
+            }
+            .alert("页边屿", isPresented: Binding(get: { studio.error != nil }, set: { if !$0 { studio.error = nil } })) {
                 Button("好") { studio.error = nil }
             } message: { Text(studio.error ?? "") }
             #if DEBUG
@@ -71,98 +113,12 @@ import UniformTypeIdentifiers
     }
 }
 
-private struct Library: View {
-    @ObservedObject var studio: MobileStudio
-    @State private var deleting: ProjectRecord?
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                HStack {
-                    Text("PDF Studio").font(.largeTitle.bold())
-                    Spacer()
-                    Button { studio.panel = .info } label: {
-                        Image(systemName: "info.circle").font(.title2).frame(width: 44, height: 44)
-                    }.accessibilityLabel("关于与帮助")
-                }
-                Button { studio.sample() } label: {
-                    HStack(spacing: 4) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("山海手记").font(.title.bold())
-                            Text("给讲义留一栏笔记").font(.subheadline)
-                            Label("打开示例", systemImage: "arrow.up.right").font(.subheadline.bold())
-                                .padding(.top, 15)
-                        }.padding(.leading, 22).layoutPriority(1)
-                        Spacer(minLength: 0)
-                        if let path = Bundle.main.path(forResource: "stillwater", ofType: "png"),
-                           let image = UIImage(contentsOfFile: path) {
-                            Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: 265)
-                                .rotationEffect(.degrees(9)).offset(y: 26).shadow(radius: 8)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 182, maxHeight: 224)
-                    .foregroundColor(.white)
-                    .background(LinearGradient(colors: [Color(red: 0.10, green: 0.19, blue: 0.46), .blue], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .clipShape(RoundedRectangle(cornerRadius: 22))
-                }.accessibilityIdentifier("openSample")
-                VStack(spacing: 10) {
-                    Button { studio.files = true } label: {
-                        Label("导入文稿", systemImage: "folder.fill").frame(maxWidth: .infinity, minHeight: 38)
-                    }.buttonStyle(.borderedProminent)
-                    HStack {
-                        Button { studio.photos = true } label: {
-                            Label("照片", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity, minHeight: 34)
-                        }
-                        if VNDocumentCameraViewController.isSupported {
-                            Button { studio.camera = true } label: {
-                                Label("扫描", systemImage: "doc.viewfinder").frame(maxWidth: .infinity, minHeight: 34)
-                            }
-                        }
-                    }.buttonStyle(.bordered)
-                    Text("PDF、图片、DOCX 和 PPTX · 在本机处理")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Text("本机文稿").font(.title2.bold())
-                if studio.projects.isEmpty {
-                    Text("编辑会自动存为副本，原文件保持不变。").foregroundStyle(.secondary)
-                }
-                LazyVStack(spacing: 10) {
-                    ForEach(studio.projects) { item in
-                        HStack {
-                            Button { studio.open(item) } label: {
-                                HStack(spacing: 14) {
-                                    Image(systemName: "doc.text").font(.title2)
-                                    VStack(alignment: .leading, spacing: 5) {
-                                        Text(item.title).font(.headline).lineLimit(1).foregroundColor(.primary)
-                                        Text("\(item.count) 页  ·  \(item.date.formatted())").font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                }.contentShape(Rectangle())
-                            }.buttonStyle(.plain)
-                            Menu {
-                                Button("删除本机副本", role: .destructive) { deleting = item }
-                            } label: {
-                                Image(systemName: "ellipsis").frame(width: 44, height: 44)
-                            }.accessibilityLabel("文稿选项")
-                        }.padding(14).background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-                    }
-                }
-            }.padding(22).frame(maxWidth: 760)
-        }
-        .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
-        .alert("删除本机文稿和其中的笔迹？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { item in
-            Button("取消", role: .cancel) {}
-            Button("删除", role: .destructive) { studio.delete(item) }
-        } message: { Text($0.title) }
-    }
-}
-
-private struct SharePDF: UIViewControllerRepresentable {
+struct SharePDF: UIViewControllerRepresentable {
     let url: URL
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         controller.completionWithItemsHandler = { _, _, _, _ in
-            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+            FileOutput.discard(url)
         }
         return controller
     }
@@ -171,29 +127,21 @@ private struct SharePDF: UIViewControllerRepresentable {
 
 private struct Details: View {
     @ObservedObject var studio: MobileStudio
-    let text: String?
+    let text: String
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    if let text {
-                        Button("复制全部") { UIPasteboard.general.string = text; studio.panel = nil; studio.inform("文字已复制") }
-                        Text(text).textSelection(.enabled)
-                    } else {
-                        Text("PDF Studio 2.0").font(.title.bold())
-                        Text("从文件或照片导入文稿，在「设计」里调整留白、裁切和纸样。手写前请先定好页面尺寸。通过右上角导出按钮将成品存入「文件」或分享给其他人。")
-                        Text("DOCX 和 PPTX 会自动转换。字体替换、复杂排版可能影响成品。请核对分页，遇到不支持的对象，请在原应用导出 PDF 后导入。")
-                        Link("给项目点一颗星 🌟", destination: URL(string: "https://github.com/llfne/PDF-Studio")!)
-                        Divider()
-                        if let license = Bundle.main.url(forResource: "ZIPFoundation-LICENSE", withExtension: "txt"),
-                           let notice = try? String(contentsOf: license) {
-                            Text("ZIPFoundation").font(.headline)
-                            Text(notice).font(.caption).foregroundStyle(.secondary)
-                        }
+                    Button("复制全部") {
+                        UIPasteboard.general.string = text
+                        studio.panel = nil
+                        studio.inform("文字已复制")
                     }
+                    Text(text).textSelection(.enabled)
                 }.padding().frame(maxWidth: .infinity, alignment: .leading)
-            }.navigationTitle(text == nil ? "关于与帮助" : "本页文字").navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("完成") { studio.panel = nil } }
+            }
+            .navigationTitle("本页文字").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("完成") { studio.panel = nil } }
         }
     }
 }

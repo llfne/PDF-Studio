@@ -1,4 +1,29 @@
-# PDF Studio 2.0.0 发布审查
+# 页边屿 MarginIsle 2.1.0 发布审查
+
+构建 11 面向 Apple 芯片 Mac、iPhone 和 iPad。[测试记录与安装包摘要](Tests/source-2.1.0.txt) · [安装与校验](GUIDE.md#安装与校验) · [MCP](GUIDE.md#智能体与-mcp) · [大型文件测试方法](Mobile/Stress/README.md)
+
+| 验证项目 | 结果与边界 |
+| --- | --- |
+| iPhone 和 iPad | iOS 27.3 模拟器的 iPhone 17、iPad Pro 11 英寸（M5）各通过 72 项引擎测试和 7 项界面测试。另各跑通一条 10 GiB 文稿的界面流程。引擎测试含一组发布时临时生成的混合文稿，仓库中保留 71 项，其中 2 项需准备大文件。最低部署版本为 16.0，未在真机或 iOS 16 上验证。 |
+| 编辑与交付 | 验证新建和插入笔记、手写、针对笔迹错位的保护、书签、重排、搜索、阅读、工具箱、OCR、拼版、压缩、涂销、分件、加密、取消及重新打开。模拟器测试可覆盖手势和系统面板，不能验证 Apple Pencil、相机和第三方分享应用。 |
+| 大型 PDF | 10,809,828,339 字节，1,080 页不同扫描图。Mac 经 MCP 完成整份扩边导出和回读。两台模拟器另测旋转、调序、写入中取消再导出，以及非克隆复制、整本双拼、ZIP64 分件。三份普通扩边成品逐页核对原图 SHA-256、文字、尺寸和页序，全部通过。 |
+| 存储与异常 | 测试了空间边界、读取中断、截断输入、取消、拒绝覆盖、保留上次已保存原稿，以及模拟中断后的清理。验证清单不可读时保留目录。设备的可用空间、内存、外部文件服务和异常输入仍会影响结果。 |
+| Office | 同一组 DOCX、PPTX、PDF 和扫描件三端导出均为 7 页，纸张尺寸差异小于 0.011 点。另有常见表格、图片、段落、母版与异常对象测试。尺寸一致不能证明字形与换行完全一致。移动端不处理旧版 DOC、PPT，复杂对象和字体替换仍可能改变结果。 |
+| Mac 与 MCP | 在 macOS 27.3.1、Xcode 27.3 验证引擎、Office、14 个工具、窗口授权与撤销、安装器回退和原件保护。对 DMG 中的应用执行 Python MCP SDK 测试与混合文稿工作流。Mac 部署目标为 macOS 13，未在该版本实机验证。 |
+| 安装包 | DMG 已验证挂载、复制、深度签名、启动和内置依赖，采用本地签名，未经 Apple 公证。通用 IPA 解压确认真机 arm64、设备族 1 和 2、最低系统 16.0、许可、隐私清单及未签名状态。实际安装需签名。 |
+| 项目主页 | 测试设备切换、包信息、下载目标、放大截图、182 种纸样组合、MCP 命令与 JSON 复制、版本记录、帮助与隐私页面。 |
+
+**保留原件。** 以上数据来自指定样本和环境。测试时，一个第三方 PDFium 读取程序无法完整读取这个超大输入。跨阅读器分享前请试开首尾页，必要时分成较小的文件。未将整本 10 GiB 的每一种压缩、OCR、涂销及加密组合逐一跑完。
+
+## 2.1 内置组件
+
+- 移动端依赖 Apple 系统框架、[ZIPFoundation 0.9.21](Mobile/Vendor/ZIPFoundation) 与 [qpdf 12.4.3、IJG JPEG 9f](Mobile/Vendor/PDFCore)。保留 [ZIPFoundation 许可](Mobile/Studio/ZIPFoundation-LICENSE.txt) 和 [PDF 核心许可与声明](Mobile/Studio/PDFCore-LICENSE.txt)。Office 静态转换采用移动端原生实现。
+- Mac 内置 [PDF 和字体组件](Vendor/README.md)及 [许可与声明](Resources/Licenses)，Office 转换使用保留上游签名的独立 LibreOffice 26.8.4.1。[对应源代码](https://download.documentfoundation.org/libreoffice/src/26.8.4/) · [版本标签](https://git.libreoffice.org/core/+/refs/tags/libreoffice-26.8.4.1)
+- This software is based in part on the work of the Independent JPEG Group.
+
+---
+
+# 历史记录 · PDF Studio 2.0.0 发布审查
 
 构建 10 面向 Apple 芯片 Mac、iPhone 和 iPad。[测试记录与 SHA-256](Tests/source-2.0.0.txt) · [安装说明](GUIDE.md#安装与校验) · [MCP 配置与示例](GUIDE.md#智能体与-mcp)
 

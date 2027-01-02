@@ -11,7 +11,7 @@ extension Studio {
             contentRect: NSRect(x: 0, y: 0, width: 780, height: 525),
             styleMask: [.titled, .closable, .resizable, .utilityWindow], backing: .buffered, defer: false)
         panel.minSize = NSSize(width: 670, height: 430)
-        panel.title = "PDF Studio 使用指南"
+        panel.title = "页边屿使用指南"
         panel.isReleasedWhenClosed = false
         panel.isFloatingPanel = true
         panel.contentView = NSHostingView(rootView: Guide(model: self))
@@ -81,7 +81,7 @@ struct Guide: View {
             ),
             (
                 "更新日志",
-                "2.0.0   内置 Office 转换引擎，支持 MCP 批量操作、搜索分页和中文读序校正。\n1.8.0   增加本机 MCP 智能体控制，修复重新导入、撤销、恢复与 DOC 转换问题。\n1.7.0   支持 Word、PowerPoint 本机转 PDF，按需安装转换组件。\n1.6.0   多边拖拽、分区纸张、尺寸对照、独立文稿设置、拼版、快捷工具与 DMG。\n1.5.0   笔记纸、扫描增强、阅读批注、智能压缩与隐私。"
+                "2.1.0   更名为页边屿 MarginIsle，沿用原来的设置与工作区。\n2.0.0   内置 Office 转换引擎，支持 MCP 批量操作、搜索分页和中文读序校正。\n1.8.0   增加本机 MCP 智能体控制，修复重新导入、撤销、恢复与 DOC 转换问题。\n1.7.0   支持 Word、PowerPoint 本机转 PDF，按需安装转换组件。\n1.6.0   多边拖拽、分区纸张、尺寸对照、独立文稿设置、拼版、快捷工具与 DMG。\n1.5.0   笔记纸、扫描增强、阅读批注、智能压缩与隐私。"
             ),
             ("第三方许可", "打开随应用提供的许可文件夹查看完整文本。包含 qpdf、IJG JPEG、PDFium、FontTools 等依赖的授权信息。"),
         ] + Tool.allCases.map { ($0.rawValue, $0.hint + "\n" + $0.instructions) }

@@ -40,6 +40,7 @@ stage_renderer() {
 # Reuse verified local input without changing it. The end-user app never
 # searches any of these locations.
 for app in "$HOME/Library/Application Support/PDF Studio/PlugIns/LibreOffice-$version.app" \
+           "/Applications/页边屿.app/Contents/Helpers/LibreOffice.app" \
            "/Applications/PDF Studio.app/Contents/Helpers/LibreOffice.app" \
            /Applications/LibreOffice.app "$HOME/Applications/LibreOffice.app"; do
   if check_renderer "$app"; then

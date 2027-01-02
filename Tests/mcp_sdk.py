@@ -28,7 +28,7 @@ def make_pdf(path, titles):
 
 async def check(client, root, office):
     info = await client.initialize()
-    assert info.serverInfo.name == "pdf-studio" and info.capabilities.tools is not None
+    assert info.serverInfo.name == "marginisle" and info.capabilities.tools is not None
     await client.send_ping()
     listing = await client.list_tools()
     names = {t.name for t in listing.tools}
@@ -208,7 +208,7 @@ async def check(client, root, office):
 
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("binary", type=Path, help="PDFStudio executable or PDF Studio.app")
+    parser.add_argument("binary", type=Path, help="PDFStudio executable or 页边屿.app")
     parser.add_argument("--office", action="store_true", help="Also exercise the bundled offline Office renderer")
     args = parser.parse_args()
     binary = args.binary.resolve()

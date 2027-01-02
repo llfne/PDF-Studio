@@ -175,6 +175,26 @@ static void resizePage(QPDF &doc, Obj p, NSArray *values) {
     }
 }
 
+// Classic cross-reference entries have a ten-digit offset field. A single
+// large scan, merged volumes or a paper layer can cross that boundary.
+// Switch at 4 GiB to leave headroom for newly created PDF objects.
+static bool needsWideOffsets(NSArray *inputs, NSDictionary *options) {
+    uint64_t remaining = uint64_t{1} << 32;
+    auto count = [&](NSString *path) {
+        if (!path)
+            return false;
+        auto attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil];
+        if (!attrs || attrs.fileSize >= remaining)
+            return true;
+        remaining -= attrs.fileSize;
+        return false;
+    };
+    for (NSDictionary *item in inputs)
+        if (count(item[@"path"]))
+            return true;
+    return count(options[@"overlay"]) || count(options[@"ocr"]);
+}
+
 static NSDictionary *run(NSDictionary *request) {
     if (request[@"fontFaces"])
         return fontWorker(request);
@@ -200,12 +220,11 @@ static NSDictionary *run(NSDictionary *request) {
         config->decodeLevel("generalized")
             ->compressStreams("y")
             ->recompressFlate()
-            ->compressionLevel("9")
-            ->objectStreams("generate");
+            ->compressionLevel("9");
     else
         config->decodeLevel("none")->compressStreams("n");
-    if ([opt[@"compact"] boolValue])
-        config->minVersion("1.5");
+    if ([opt[@"compact"] boolValue] || needsWideOffsets(inputs, opt))
+        config->objectStreams("generate")->minVersion("1.5");
     else if (opt[@"overlay"] || opt[@"font"] || ([opt[@"bw"] boolValue] && ![opt[@"bwMode"] isEqual:@"flate"] &&
                               ![opt[@"bwMode"] isEqual:@"g4"]))
         config->minVersion("1.4");
@@ -300,6 +319,8 @@ static NSDictionary *run(NSDictionary *request) {
         embedFont(*pdf, opt[@"font"]);
     job.writeQPDF(*pdf);
     QPDF verification;
+    // A file we just wrote must open without reconstructing a broken xref.
+    verification.setAttemptRecovery(false);
     verification.processFile(str(request[@"output"]).c_str(),
                              security ? str(security[@"user"]).c_str() : (inputs.count == 1 ? str(first[@"password"]).c_str() : ""));
     if (verification.getAllPages().size() != boxes.count ||

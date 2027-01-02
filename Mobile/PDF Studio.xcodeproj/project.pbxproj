@@ -105,6 +105,12 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				SUPPORTS_MACCATALYST = "NO";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				SWIFT_OBJC_BRIDGING_HEADER = "PDFCore.h";
+				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/../Vendor/include" );
+				LIBRARY_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Vendor/PDFCore/$(PLATFORM_NAME)" );
+				OTHER_LDFLAGS = ( "$(inherited)", "-lIsland", "-lz", "-lc++" );
 			};
 		};
 		1AF54DCD6B3CD9F3BF95B3AE = {
@@ -119,6 +125,12 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				SUPPORTS_MACCATALYST = "NO";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				SWIFT_OBJC_BRIDGING_HEADER = "PDFCore.h";
+				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/../Vendor/include" );
+				LIBRARY_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Vendor/PDFCore/$(PLATFORM_NAME)" );
+				OTHER_LDFLAGS = ( "$(inherited)", "-lIsland", "-lz", "-lc++" );
 			};
 		};
 		B319E9D379A63296B93C8663 = {
@@ -324,8 +336,8 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				CODE_SIGN_STYLE = "Automatic";
-				MARKETING_VERSION = "2.0.0";
-				CURRENT_PROJECT_VERSION = "10";
+				MARKETING_VERSION = "2.1.0";
+				CURRENT_PROJECT_VERSION = "11";
 				CLANG_ENABLE_MODULES = "YES";
 				CLANG_ENABLE_OBJC_ARC = "YES";
 				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
@@ -347,8 +359,8 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				CODE_SIGN_STYLE = "Automatic";
-				MARKETING_VERSION = "2.0.0";
-				CURRENT_PROJECT_VERSION = "10";
+				MARKETING_VERSION = "2.1.0";
+				CURRENT_PROJECT_VERSION = "11";
 				CLANG_ENABLE_MODULES = "YES";
 				CLANG_ENABLE_OBJC_ARC = "YES";
 				ENABLE_USER_SCRIPT_SANDBOXING = "YES";

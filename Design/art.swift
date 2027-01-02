@@ -1,61 +1,63 @@
+// Run from repository root. Use --mobile for the full-bleed iOS asset.
 import AppKit
-
 func color(_ hex: Int) -> NSColor {
-    NSColor(
-        srgbRed: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255,
-        alpha: 1)
+    NSColor(srgbRed: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255,
+            blue: Double(hex & 255) / 255, alpha: 1)
 }
-func rounded(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ r: Double) -> NSBezierPath {
-    NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: h), xRadius: r, yRadius: r)
+func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ r: Double) -> NSBezierPath {
+    NSBezierPath(roundedRect: NSRect(x:x,y:y,width:w,height:h), xRadius:r, yRadius:r)
 }
-for pt in [16, 32, 128, 256, 512] {
-    for scale in 1...2 {
-        let n = pt * scale
-        let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: n, pixelsHigh: n, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-        let c = NSGraphicsContext.current!.cgContext
-        c.scaleBy(x: Double(n) / 1024, y: Double(n) / 1024)
-        let base = rounded(91, 91, 842, 842, 198)
-        c.saveGState()
-        c.setShadow(
-            offset: CGSize(width: 0, height: -12), blur: 24,
-            color: color(0x11284e).withAlphaComponent(0.36).cgColor)
-        color(0x3152cd).setFill()
-        base.fill()
-        c.restoreGState()
-        NSGradient(colors: [color(0x54c6ff), color(0x267bfb), color(0x3940cc)])!.draw(in: base, angle: -67)
-        c.saveGState()
-        c.translateBy(x: 512, y: 512)
-        c.rotate(by: -0.16)
-        color(0x93ddff).setFill()
-        rounded(-170, -263, 423, 541, 55).fill()
-        c.restoreGState()
-        c.saveGState()
-        c.setShadow(
-            offset: CGSize(width: 0, height: -15), blur: 30,
-            color: color(0x13258c).withAlphaComponent(0.46).cgColor)
-        NSColor.white.setFill()
-        rounded(281, 234, 418, 556, 56).fill()
-        c.restoreGState()
-        color(0x175de5).setFill()
-        rounded(349, 649, 271, 36, 18).fill()
-        rounded(349, 574, 180, 36, 18).fill()
-        let path = NSBezierPath()
-        path.move(to: NSPoint(x: 210, y: 474))
-        path.line(to: NSPoint(x: 386, y: 474))
-        path.line(to: NSPoint(x: 386, y: 177))
-        path.move(to: NSPoint(x: 239, y: 523))
-        path.line(to: NSPoint(x: 239, y: 325))
-        path.line(to: NSPoint(x: 449, y: 325))
-        path.lineWidth = 51
-        path.lineCapStyle = .round
-        path.lineJoinStyle = .round
-        color(0xff643e).setStroke()
-        path.stroke()
-        NSGraphicsContext.current = nil
-        try rep.representation(using: .png, properties: [:])!.write(
-            to: URL(fileURLWithPath: "build/Studio.iconset/icon_\(pt)x\(pt)\(scale==2 ? "@2x":"").png"))
+func paint(_ context: CGContext, _ mobile: Bool) {
+    let bg = box(91,91,842,842,mobile ? 0:191)
+    if mobile { context.scaleBy(x:1024/842.0,y:1024/842.0); context.translateBy(x:-91,y:-91) }
+    else {
+        context.saveGState()
+        context.setShadow(offset: CGSize(width:0,height:-12),blur:24,color:color(0x10203b).withAlphaComponent(0.3).cgColor)
+        color(0x2045b0).setFill();bg.fill()
+        context.restoreGState()
+    }
+    NSGradient(colors:[color(0x469bff),color(0x2557ed),color(0x132b87)])!.draw(in:bg,angle:-71)
+    context.saveGState()
+    context.setShadow(offset:CGSize(width:0,height:-15),blur:35,color:color(0x0c2878).withAlphaComponent(0.44).cgColor)
+    let page = box(241,220,532,584,62)
+    NSColor.white.setFill();page.fill()
+    context.restoreGState()
+    page.addClip()
+    color(0xff753c).setFill()
+    NSBezierPath(ovalIn:NSRect(x:422,y:523,width:166,height:166)).fill()
+    func ridge(_ hex:Int,_ x:Double,_ y:Double, _ end:Double, _ bottom:Double) {
+        let p = NSBezierPath()
+        p.move(to:NSPoint(x:200,y:y-88))
+        p.curve(to:NSPoint(x:x,y:y),controlPoint1:NSPoint(x:x-110,y:y-90),controlPoint2:NSPoint(x:x-82,y:y))
+        p.curve(to:NSPoint(x:700,y:end),controlPoint1:NSPoint(x:x+96,y:y),controlPoint2:NSPoint(x:605,y:end-12))
+        p.line(to:NSPoint(x:700,y:bottom));p.line(to:NSPoint(x:200,y:bottom));p.close()
+        color(hex).setFill();p.fill()
+    }
+    context.saveGState()
+    context.clip(to:CGRect(x:200,y:200,width:445,height:600))
+    ridge(0x96dafa,346,538,435,200)
+    ridge(0x3c95ed,520,462,403,200)
+    ridge(0x1f52d5,299,399,292,200)
+    ridge(0x162b86,543,331,275,200)
+    context.restoreGState()
+    color(0x244ed1).setFill()
+    NSRect(x:631,y:219,width:29,height:590).fill()
+    for y in stride(from: 377, through: 688, by: 76) {
+        color(0x97b4ff).setFill()
+        box(684,Double(y),65,21,10).fill()
+    }
+}
+let mobile = CommandLine.arguments.contains("--mobile")
+if !mobile { try FileManager.default.createDirectory(atPath:"build/Studio.iconset",withIntermediateDirectories:true) }
+for pt in (mobile ? [512] : [16,32,128,256,512]) {
+    for scale in (mobile ? [2] : [1,2]) {
+        let n=pt*scale
+        let rep=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:n,pixelsHigh:n,bitsPerSample:8,samplesPerPixel:mobile ? 3 : 4,hasAlpha:!mobile,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:32)!
+        NSGraphicsContext.current=NSGraphicsContext(bitmapImageRep:rep)
+        let c=NSGraphicsContext.current!.cgContext
+        c.scaleBy(x:Double(n)/1024,y:Double(n)/1024);paint(c,mobile)
+        NSGraphicsContext.current=nil
+        let out=mobile ? "Mobile/Studio/Assets.xcassets/AppIcon.appiconset/Studio.png" : "build/Studio.iconset/icon_\(pt)x\(pt)\(scale==2 ? "@2x":"").png"
+        try rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:out))
     }
 }

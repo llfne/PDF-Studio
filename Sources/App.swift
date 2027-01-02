@@ -64,9 +64,9 @@ final class Delegate: NSObject, NSApplicationDelegate {
         @NSApplicationDelegateAdaptor(Delegate.self) var delegate
         @StateObject var studio = Studio.shared
         var body: some Scene {
-            Window("PDF Studio", id: "main") {
+            Window("页边屿", id: "main") {
                 Content(model: studio).frame(minWidth: 920, minHeight: 600)
-                    .navigationTitle(studio.current?.name ?? "PDF Studio")
+                    .navigationTitle(studio.current?.name ?? "页边屿")
                     .toolbar {
                         if studio.current != nil && studio.busy.isEmpty && !studio.tools {
                             StudioToolbar(model: studio)
@@ -82,7 +82,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
                             studio.files.isEmpty || !studio.busy.isEmpty)
                     }
                     CommandGroup(replacing: .help) {
-                        Button("PDF Studio 使用指南") { studio.help("快速入门") }.keyboardShortcut(
+                        Button("页边屿使用指南") { studio.help("快速入门") }.keyboardShortcut(
                             "?", modifiers: .command)
                         Button("当前工具的帮助") { studio.help(studio.tools ? studio.startTool : "页面设计") }
                         ForEach(["快速入门", "Word 和 PPT", "键盘快捷键", "常见问题", "更新日志", "第三方许可"], id: \.self) { topic in
@@ -224,7 +224,7 @@ struct Content: View {
             dropping = $0
         }
         .alert(
-            "PDF Studio",
+            "页边屿",
             isPresented: Binding(
                 get: { !model.notice.isEmpty },
                 set: {
@@ -257,7 +257,7 @@ struct Welcome: View {
                     startRadius: 12, endRadius: 390)
                 VStack(spacing: 16) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 132, height: 132)
-                    Text("PDF Studio").font(.system(size: 38, weight: .bold, design: .rounded))
+                    Text("页边屿 · MarginIsle").font(.system(size: 33, weight: .bold, design: .rounded))
                     Text("给讲义加一栏笔记，或整理整本扫描书。").font(.title3).foregroundStyle(.secondary)
                     VStack(spacing: 14) {
                         Button {
@@ -292,7 +292,7 @@ struct Welcome: View {
                             Text("去 GitHub 点个 Star")
                             Image(systemName: "arrow.up.right").font(.caption2)
                         }
-                    }.buttonStyle(.link).font(.callout).help("打开 PDF Studio 项目主页")
+                    }.buttonStyle(.link).font(.callout).help("打开页边屿项目主页")
                 }
             }
         }

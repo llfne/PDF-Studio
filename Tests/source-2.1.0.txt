@@ -1,0 +1,52 @@
+页边屿 MarginIsle 2.1.0 (11) | 2027-01-02 | Apple silicon | macOS 27.3.1 | Xcode 27.3
+MarginIsle-2.1.0-arm64.dmg | 350,393,532 bytes
+SHA-256 77917794f902d046ba44a9c63847f5d3238a27fbac5dd51dd5e95cb58f8a996b
+MarginIsle-2.1.0-iOS-unsigned.ipa | 3,226,727 bytes
+SHA-256 c15dcc4c3d3779b3a580693af608bc0294ef261d4e0273e5b0e617c933277f34
+
+Mac
+Tests/test.sh | exit 0 | 80 PASS lines including setup
+Tests/office.sh | exit 0 | 5 PASS lines, built-in LibreOffice 26.8.4.1
+Tests/install_local.py | passed isolated install, upgrade, duplicate and rollback scenarios
+Tests/mcp_sdk.py --office | 7 PASS lines on app copied from final DMG
+Tests/build-state.sh | verified tested inputs and binaries
+Read-only DMG, copy, detach, deep signature, launch, empty PATH, installation and backup passed.
+A private MCP run on the packaged app made 22 tool calls including one expected overwrite
+refusal. It merged a DOCX, PPTX, PDF and scanned PDF into seven pages, exercising OCR,
+search, reorder, undo/redo, numbering, compression, margin design, previews, export and
+reimport. Checked source hashes. Tested live window consent and revocation separately.
+
+Mobile
+iPhone 17 and iPad Pro 11-inch (M5), both on the iOS 27.3 simulator.
+Per device, 72 engine tests and 7 UI tests passed. The engine total includes 71 repository
+tests (both optional large-file cases enabled) plus a local seven-page mixed-input fixture.
+Page-size deviation vs Mac on that fixture was below 0.011 pt. Not a pixel fidelity claim.
+One additional UI scenario per simulator exercised the large reader and cancelled advanced
+export, followed by a single-page export to the share sheet.
+Mobile/package.sh | signed status absent as intended, iPhoneOS device arm64, target 16.0,
+families 1 and 2, privacy manifests, qpdf/IJG archive hashes, licenses, sample and assets.
+No physical-device, iOS 16, Apple Pencil hardware, external cloud provider or camera test.
+
+Large-file fixture (Mobile/Stress/README.md)
+1,080 distinct RGB images | 1536 x 2172 | 10,809,828,339 bytes
+SHA-256 a0cbac834c297f8b2a3242a07d6535a8ccbe066b798cc0317a32ed438b3834fb
+Two generations matched byte for byte. Python 3.12, numpy 2.3.5, Pillow 13.0.0,
+pypdfium2 5.13.0 (small sample only), pypdf 6.21.4 strict mode (large files).
+Mac MCP | 10,813,023,152 bytes | startxref 10,812,962,332 | 1080/1080 passed
+iPhone simulator | 10,811,111,492 bytes | startxref 10,811,072,406 | 1080/1080 passed
+iPad simulator | 10,811,111,492 bytes | startxref 10,811,072,406 | 1080/1080 passed
+Independent full check of order, image bytes, page text, box dimensions and xref widths.
+Mac preserves order. Mobile moves the last sheet first and rotates original sheet 541.
+The packaged Mac run sampled 111,738,880 bytes combined peak RSS (app plus helper).
+Mobile XCTest process high-water RSS at the end of the large workflow in the final suite
+was 467,501,056 bytes on iPhone and 474,693,632 bytes on iPad. Isolated previous runs
+reached 567,738,368 and 582,598,656 bytes. These are observations, not memory ceilings.
+Both simulators also passed a full non-clone copy, 540 two-up sheets with watermark and
+numbers, and two ZIP64 members of 5,405,083,544 bytes each with independent CRC checks.
+The large input could not be read throughout by one third-party PDFium wrapper. Results
+do not imply universal reader support or validation of every tool on every 10 GB file.
+
+Site
+Chromium desktop, tablet and phone layouts. Device selection, download labels and links
+at 15 widths. Support and privacy pages at 16 widths. 182 paper combinations, zoom,
+MCP sample, both client configurations and the navigation menu tested.

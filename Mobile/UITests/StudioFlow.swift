@@ -44,3 +44,46 @@ final class StudioFlow: XCTestCase {
                       app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '笔记版'")).firstMatch.exists, app.debugDescription)
     }
 }
+
+extension StudioFlow {
+    @MainActor func testToolsBookmarksAndSplitShare() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        func tap(_ id: String) {
+            let e = app.buttons[id].firstMatch
+            XCTAssertTrue(e.waitForExistence(timeout: 12), id)
+            e.tap()
+        }
+        tap("openSample")
+        tap("工具")
+        let ocr = app.switches["toolsOCR"].firstMatch
+        XCTAssertTrue(ocr.waitForExistence(timeout: 5))
+        ocr.tap()
+        let field = app.textFields["toolsWatermark"].firstMatch
+        if !field.isHittable { app.swipeUp() }
+        field.tap()
+        field.typeText("Review")
+        tap("toolsGenerate")
+        XCTAssertTrue(app.buttons["toolsShare"].waitForExistence(timeout: 15))
+        tap("toolsContinue")
+        tap("下一页")
+        tap("更多")
+        tap("书签目录")
+        let name = app.textFields["bookmarkName"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Chapter")
+        tap("bookmarkSave")
+        tap("完成")
+        tap("导出 PDF")
+        tap("拆分、图片与加密")
+        tap("deliveryMode")
+        tap("按书签拆章")
+        XCTAssertTrue(app.staticTexts["共 2 份，打包为 ZIP"].waitForExistence(timeout: 5))
+        tap("deliveryGenerate")
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 8) ||
+                      app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '分件'")).firstMatch.exists)
+    }
+}

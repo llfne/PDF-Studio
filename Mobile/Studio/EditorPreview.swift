@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-private struct RenderKey: Equatable {
+struct RenderKey: Equatable {
     let pageID: UUID
     let index: Int
     let rotation: Int
@@ -21,13 +21,15 @@ private final class CachedSheet {
     }
 }
 
-private actor SheetImages {
+actor SheetImages {
     static let shared = SheetImages()
     private let cache = NSCache<NSString, CachedSheet>()
     init() {
         cache.totalCostLimit = 48 * 1024 * 1024
         cache.countLimit = 65
     }
+
+    func discardCachedImages() { cache.removeAllObjects() }
 
     func render(_ page: MobilePage, key: RenderKey) throws -> UIImage {
         try Task.checkCancellation()
@@ -52,6 +54,9 @@ struct EditorPreview: View {
     var zoomable = false
     var swipe: (Int) -> Void = { _ in }
 
+    var resetZoom: Int = 0
+    var zoomChanged: (Int) -> Void = { _ in }
+
     @State private var sheet: CachedSheet?
     @State private var failure: String?
 
@@ -61,9 +66,10 @@ struct EditorPreview: View {
         ZStack {
             if let sheet, sheet.key.pageID == key.pageID, sheet.key == key || (zoomable && failure == nil) {
                 if zoomable {
-                    ZoomedSheet(image: sheet.image, swipe: swipe)
+                    ZoomedSheet(sheet: sheet, swipe: swipe, reset: resetZoom, report: zoomChanged)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("第 \(index + 1) 页，\(page.name)")
+                        .accessibilityIdentifier("editorCanvas")
                         .accessibilityHint("双击放大，左右轻扫翻页")
                         .accessibilityAdjustableAction { direction in
                             switch direction {
@@ -89,6 +95,9 @@ struct EditorPreview: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A lazy stack can retain the state of off-screen cells indefinitely.
+        // Keep only bounded NSCache entries when a thumbnail leaves the screen.
+        .onDisappear { if !zoomable { sheet = nil } }
         .task(id: key, priority: zoomable ? .userInitiated : .utility) {
             failure = nil
             do {
@@ -103,19 +112,33 @@ struct EditorPreview: View {
 }
 
 private struct ZoomedSheet: UIViewRepresentable {
-    let image: UIImage
+    let sheet: CachedSheet
     let swipe: (Int) -> Void
+    let reset: Int
+    let report: (Int) -> Void
 
-    func makeUIView(context: Context) -> PaperScrollView { PaperScrollView() }
+    func makeUIView(context: Context) -> PaperScrollView {
+        let view = PaperScrollView()
+        view.reset = reset
+        return view
+    }
     func updateUIView(_ scroll: PaperScrollView, context: Context) {
         scroll.swipe = swipe
-        scroll.display(image)
+        scroll.report = report
+        scroll.display(sheet)
+        if scroll.reset != reset {
+            scroll.reset = reset
+            scroll.setZoomScale(1, animated: !UIAccessibility.isReduceMotionEnabled)
+        }
     }
 }
 
 private final class PaperScrollView: UIScrollView, UIScrollViewDelegate {
     private let paper = UIImageView()
     private var previousSize = CGSize.zero
+    private var previous: RenderKey?
+    var report: (Int) -> Void = { _ in }
+    var reset = 0
     var swipe: (Int) -> Void = { _ in }
 
     init() {
@@ -142,9 +165,13 @@ private final class PaperScrollView: UIScrollView, UIScrollViewDelegate {
 
     required init?(coder: NSCoder) { fatalError("Use init()") }
 
-    func display(_ image: UIImage) {
-        guard paper.image !== image else { return }
-        paper.image = image
+    func display(_ sheet: CachedSheet) {
+        guard paper.image !== sheet.image else { return }
+        let old = previous
+        previous = sheet.key
+        paper.image = sheet.image
+        // A sharper render after a user zoom must never reset that zoom.
+        if old?.design == sheet.key.design && old?.rotation == sheet.key.rotation { return }
         previousSize = .zero
         setNeedsLayout()
     }
@@ -153,6 +180,14 @@ private final class PaperScrollView: UIScrollView, UIScrollViewDelegate {
         super.layoutSubviews()
         guard let image = paper.image, bounds.width > 36, bounds.height > 36 else { return }
         if bounds.size != previousSize {
+            let oldScale = previousSize == .zero ? 1 : zoomScale
+            let oldCenter = paper.convert(
+                CGPoint(
+                    x: bounds.minX + previousSize.width / 2,
+                    y: bounds.minY + previousSize.height / 2), from: self)
+            let fraction = CGPoint(
+                x: oldCenter.x / max(1, paper.bounds.width),
+                y: oldCenter.y / max(1, paper.bounds.height))
             previousSize = bounds.size
             setZoomScale(1, animated: false)
             let inset: CGFloat = bounds.width > 550 ? 30 : 17
@@ -162,13 +197,31 @@ private final class PaperScrollView: UIScrollView, UIScrollViewDelegate {
             paper.frame = CGRect(origin: .zero, size: size)
             paper.layer.shadowPath = UIBezierPath(rect: paper.bounds).cgPath
             contentSize = size
-            contentOffset = .zero
+            setZoomScale(oldScale, animated: false)
+            contentOffset = CGPoint(
+                x: max(
+                    0, min(contentSize.width - bounds.width, fraction.x * contentSize.width - bounds.width / 2)),
+                y: max(
+                    0, min(contentSize.height - bounds.height, fraction.y * contentSize.height - bounds.height / 2)
+                ))
+            reportScale()
         }
         centerPage()
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { paper }
     func scrollViewDidZoom(_ scrollView: UIScrollView) { centerPage() }
+
+    func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+        reportScale()
+    }
+
+    private func reportScale() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window != nil else { return }
+            self.report(Int((self.zoomScale * 100).rounded()))
+        }
+    }
 
     private func centerPage() {
         paper.center = CGPoint(
@@ -177,12 +230,14 @@ private final class PaperScrollView: UIScrollView, UIScrollViewDelegate {
 
     @objc private func toggleZoom(_ tap: UITapGestureRecognizer) {
         if zoomScale > 1.01 {
-            setZoomScale(1, animated: true)
+            setZoomScale(1, animated: !UIAccessibility.isReduceMotionEnabled)
         } else {
             let p = tap.location(in: paper)
             let w = bounds.width / 2.5
             let h = bounds.height / 2.5
-            zoom(to: CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h), animated: true)
+            zoom(
+                to: CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h),
+                animated: !UIAccessibility.isReduceMotionEnabled)
         }
     }
 

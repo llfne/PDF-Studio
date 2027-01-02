@@ -15,8 +15,8 @@ lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchSe
 cleanup() {
   cd "$root"
   if $mounted; then hdiutil detach "$mount" >/dev/null || return 1; fi
-  if [[ -d "$work/PDF Studio.app" ]]; then
-    "$lsregister" -u "$work/PDF Studio.app" >/dev/null 2>&1 || true
+  if [[ -d "$work/页边屿.app" ]]; then
+    "$lsregister" -u "$work/页边屿.app" >/dev/null 2>&1 || true
   fi
   rm -rf "$work"
 }
@@ -28,7 +28,7 @@ if [[ $mode == --source ]]; then
 else
   echo "Isolated copy: $work"
   version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
-  name="PDF-Studio-$version-arm64.dmg"
+  name="MarginIsle-$version-arm64.dmg"
   dmg="$root/dist/$name"
   if [[ "$(cd dist && shasum -a 256 "$name")" != "$(awk -v name="$name" '$2 == name' "dist/SHA256SUMS-$version.txt")" || ! -s "$dmg" ]]; then
     echo "DMG checksum mismatch: $name" >&2
@@ -40,13 +40,13 @@ else
   mounted=true
   test "$(readlink "$mount/Applications")" = /Applications
   test -s "$mount/.DS_Store"
-  /usr/bin/ditto "$mount/PDF Studio.app" "$work/PDF Studio.app"
-  contents="$work/PDF Studio.app/Contents"
-  diff --no-dereference -qr "$mount/PDF Studio.app/Contents" "$contents"
+  /usr/bin/ditto "$mount/页边屿.app" "$work/页边屿.app"
+  contents="$work/页边屿.app/Contents"
+  diff --no-dereference -qr "$mount/页边屿.app/Contents" "$contents"
   hdiutil detach "$mount" >/dev/null
   mounted=false
   cmp Info.plist "$contents/Info.plist"
-  /usr/bin/codesign --verify --deep --strict --verbose=2 "$work/PDF Studio.app"
+  /usr/bin/codesign --verify --deep --strict --verbose=2 "$work/页边屿.app"
   echo "PASS: read-only DMG mount, Applications alias, copy, detach and bundle comparison"
   xcrun swift -module-cache-path build/modules Tests/Launch.swift "$work"
   bins=("$contents"/MacOS/*)
@@ -72,7 +72,7 @@ for bin in "${bins[@]}" "$contents"/Frameworks/*; do
     esac
   done < <(otool -L "$bin" | awk 'NR>1 {print $1}')
 done
-echo "PASS: PDF Studio executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved"
+echo "PASS: 页边屿 executables and bundled libraries are arm64 and target macOS 13 or earlier, dependencies resolved"
 engine="$contents/MacOS/PDFEngine"
 isolated_engine() {
   /usr/bin/env -i PATH='' HOME="$work" TMPDIR="$work" "$engine"
@@ -95,6 +95,6 @@ echo '{"fontFaces":"/System/Library/Fonts/Helvetica.ttc"}' | isolated_engine | g
 echo "PASS: bundled isolated Python and FontTools under empty PATH"
 if [[ $mode == --install-local ]]; then
   cd "$root"
-  xcrun swift -module-cache-path build/modules Design/InstallLocal.swift "$work/PDF Studio.app"
-  "$lsregister" -f "/Applications/PDF Studio.app" || echo "Could not refresh Launch Services" >&2
+  xcrun swift -module-cache-path build/modules Design/InstallLocal.swift "$work/页边屿.app"
+  "$lsregister" -f "/Applications/页边屿.app" || echo "Could not refresh Launch Services" >&2
 fi

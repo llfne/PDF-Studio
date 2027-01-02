@@ -33,7 +33,7 @@ for i,(title,sub,palette) in enumerate([
             for x in range(0,602,3):p.lineTo(x,ridge(x)-k*(6+2*sin(.018*x)))
             c.drawPath(p,stroke=1)
         c.setStrokeAlpha(1)
-    ink(0);write(46,40,'F I E L D   N O T E S     /     P D F   S T U D I O','Helvetica-Bold',10)
+    ink(0);write(46,40,'F I E L D   N O T E S     /     M A R G I N I S L E','Helvetica-Bold',10)
     write(505,40,'0'+str(i+1),'Courier',16)
     c.showPage()
 c.save()

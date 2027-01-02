@@ -1,3 +1,4 @@
+import PencilKit
 import XCTest
 import PDFKit
 @testable import PDFStudioMobile
@@ -123,5 +124,73 @@ extension StudioTests {
         studio.duplicate(0)
         XCTAssertNotNil(studio.error)
         XCTAssertEqual(studio.pages.count, 3)
+    }
+}
+
+extension StudioTests {
+    @MainActor func testExternalOpenNeverMergesAndInkSaveFailureIsRetryable() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let studio = MobileStudio(folder: root)
+        studio.sample()
+        try await waitForIdle(studio)
+        let input = try XCTUnwrap(studio.current?.sourceURL)
+        let manifest = input.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("project.json")
+        let backup = root.appendingPathComponent("restore.json")
+        let manager = FileManager.default
+        try manager.moveItem(at: manifest, to: backup)
+        try manager.createDirectory(at: manifest, withIntermediateDirectories: false)
+        let ink = PKDrawing().dataRepresentation()
+        XCTAssertFalse(studio.applyInk(ink))
+        XCTAssertNil(studio.current?.ink)
+        XCTAssertFalse(studio.canUndo)
+        XCTAssertNotNil(studio.error)
+        studio.error = nil
+        studio.openExternal(input)
+        XCTAssertNotNil(studio.error)
+        XCTAssertEqual(studio.current?.sourceURL, input)
+        try manager.removeItem(at: manifest)
+        try manager.moveItem(at: backup, to: manifest)
+        studio.error = nil
+        XCTAssertTrue(studio.applyInk(ink))
+        XCTAssertEqual(studio.current?.ink, ink)
+        studio.openExternal(input)
+        try await waitForIdle(studio)
+        XCTAssertNil(studio.error)
+        XCTAssertEqual(studio.pages.count, 3)
+        XCTAssertNil(studio.current?.ink)
+        XCTAssertNotEqual(studio.current?.sourceURL, input)
+        studio.home()
+        XCTAssertEqual(studio.projects.count, 2)
+        studio.open(try XCTUnwrap(studio.projects.first(where: { $0.id == manifest.deletingLastPathComponent() })))
+        try await waitForIdle(studio)
+        XCTAssertEqual(studio.current?.ink, ink)
+    }
+}
+
+extension StudioTests {
+    @MainActor func testProcessingFailureKeepsOriginalProjectAndRetry() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let studio = MobileStudio(folder: root)
+        studio.sample()
+        try await waitForIdle(studio)
+        let source = try XCTUnwrap(studio.current?.sourceURL)
+        studio.panel = .tools
+        do {
+            try await studio.adoptCopy(root.appendingPathComponent("missing.pdf"))
+            XCTFail("Invalid input")
+        } catch {}
+        XCTAssertEqual(studio.current?.sourceURL, source)
+        XCTAssertNotNil(studio.panel)
+        XCTAssertEqual(studio.recipe.edges[2], "80")
+        try await studio.adoptCopy(source)
+        XCTAssertNil(studio.panel)
+        XCTAssertNotEqual(studio.current?.sourceURL, source)
+        XCTAssertEqual(studio.pages.count, 3)
+        XCTAssertEqual(studio.recipe, Recipe())
+        studio.home()
+        XCTAssertEqual(studio.projects.count, 2)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
     }
 }

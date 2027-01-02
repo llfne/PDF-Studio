@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export LC_ALL=en_US.UTF-8
+(cd Mobile/Vendor/PDFCore && shasum -a 256 -c SHA256SUMS)
 mkdir -p build dist
 derived="$PWD/build/iOS-Release"
 stage=$(mktemp -d "$PWD/build/ios-package.XXXXXXXX")
@@ -68,10 +69,15 @@ for path in "$app" "$app/ZIPFoundation_ZIPFoundation.bundle"; do
   if [[ "$path" == "$app" ]]; then reason=C617.1; else reason=0A2A.1; fi
   check_key "$manifest" "$key.NSPrivacyAccessedAPITypeReasons.0" "$reason"
 done
+check_key "$app/PrivacyInfo.xcprivacy" NSPrivacyAccessedAPITypes.1.NSPrivacyAccessedAPIType NSPrivacyAccessedAPICategoryUserDefaults
+check_key "$app/PrivacyInfo.xcprivacy" NSPrivacyAccessedAPITypes.1.NSPrivacyAccessedAPITypeReasons.0 CA92.1
+check_key "$app/PrivacyInfo.xcprivacy" NSPrivacyAccessedAPITypes.2.NSPrivacyAccessedAPIType NSPrivacyAccessedAPICategoryDiskSpace
+check_key "$app/PrivacyInfo.xcprivacy" NSPrivacyAccessedAPITypes.2.NSPrivacyAccessedAPITypeReasons.0 E174.1
 cmp Mobile/Vendor/ZIPFoundation/LICENSE "$app/ZIPFoundation-LICENSE.txt"
+cmp Mobile/Studio/PDFCore-LICENSE.txt "$app/PDFCore-LICENSE.txt"
 cmp Resources/山海手记.pdf "$app/山海手记.pdf"
 [[ -s "$app/Assets.car" ]] || fail "missing assets"
-name="PDF-Studio-$version-iOS-unsigned.ipa"
+name="MarginIsle-$version-iOS-unsigned.ipa"
 mv -f "$stage/app.ipa" "dist/$name"
 echo "Verified unsigned iPhone + iPad package for iOS 16+, arm64"
 (cd dist && shasum -a 256 "$name")

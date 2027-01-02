@@ -67,7 +67,7 @@ enum OfficeImport {
     }
 
     static func prepare(status: @escaping @MainActor (String) -> Void) async throws -> URL {
-        guard let app = renderer else { throw Problem("应用缺少内置 Office 转换引擎，请重新复制完整的 PDF Studio。") }
+        guard let app = renderer else { throw Problem("应用缺少内置 Office 转换引擎，请重新复制完整的 页边屿。") }
         await status("正在验证内置 Office 转换引擎…")
         let requirement =
             #"anchor apple generic and identifier "org.libreoffice.script" and certificate leaf[subject.OU] = "7P5S3ZLCN7""#
@@ -75,7 +75,7 @@ enum OfficeImport {
             try await run(
                 URL(fileURLWithPath: "/usr/bin/codesign"),
                 ["--verify", "--strict", "--deep", "-R=" + requirement, app.path], seconds: 90)
-        else { throw Problem("内置 Office 转换引擎签名验证失败，请重新复制完整的 PDF Studio。") }
+        else { throw Problem("内置 Office 转换引擎签名验证失败，请重新复制完整的 页边屿。") }
         return app
     }
 

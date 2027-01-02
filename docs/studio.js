@@ -1,12 +1,149 @@
 const el = id => document.getElementById(id);
+// The GitHub package stays available independently of any future store listing.
+const storeListing = '';
+const landing = el('download');
+const platforms = [...landing.querySelectorAll('[data-platform]')];
+const releases = [...landing.querySelectorAll('[data-package]')];
+const screens = [...landing.querySelectorAll('[data-screen]')];
+if (/^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/(?:[^/]+\/)?id\d+$/.test(storeListing)) {
+  for (const item of releases.filter(node => node.dataset.package !== 'mac')) {
+    const link = document.createElement('a');
+    link.href = storeListing;
+    link.textContent = '在 App Store 查看';
+    link.className = 'textlink';
+    item.append(link);
+  }
+}
+function chooseDevice(device) {
+  platforms.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.platform===device)));
+  releases.forEach(item=>item.hidden=item.dataset.package!==device);
+  screens.forEach(item=>item.hidden=item.dataset.screen!==device);
+  landing.dataset.device=device;
+}
+const requested = new URLSearchParams(location.search).get('device');
+const tablet = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1);
+const initialDevice = /iPhone|iPod/.test(navigator.userAgent) ? 'iphone' : tablet ? 'ipad' : 'mac';
+platforms.forEach(b=>b.onclick=()=>chooseDevice(b.dataset.platform));
+chooseDevice(platforms.some(b=>b.dataset.platform===requested) ? requested : initialDevice);
+landing.classList.add('enhanced');
+
 const tabs = [...document.querySelectorAll('.swatches button')];
-const palette = ['#ffffff', '#fffaf0', '#dfbb86', '#e5c6a8', '#e2e8d9', '#e4f2fb'];
-let style = 2;
+// Preview the same stocks and patterns as Mobile/Studio/PaperRendering.swift.
+const palette = ['#ffffff', '#fff9e9', '#dfbb86', '#e5c6a8', '#e2e8d9', '#e4f2fb', '#f8f6ee',
+  '#fff7e2', '#ded8ce', '#fbfaf3', '#f7f7f1', '#f5d7a6', '#e7e9ee', '#e7ca92'];
+
+const grains = new Map();
+function grainTile(stock) {
+  if (grains.has(stock)) return grains.get(stock);
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 180;
+  const c = tile.getContext('2d');
+  let seed = 416;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const [grain, dx, dy] = [[0], [.06,2,2], [.15,2,2], [.12,2,5], [.09,5,2],
+    [.04,2,2], [.05,1,2], [.05,4,1], [.15,2,3], [.06,1,6], [.05,5,4],
+    [.04,6,6], [.13,1,1], [.06,8,6]][stock];
+  c.fillStyle = '#352417';
+  for (let i = 0; i < tile.width * tile.height / 9; i++) {
+    c.globalAlpha = random() * grain;
+    c.fillRect(random() * tile.width, random() * tile.height, dx, dy);
+  }
+  grains.set(stock, tile);
+  return tile;
+}
+
+// The page and margins are measured in millimetres, with a slightly heavier
+// stroke than in print so the patterns remain legible at thumbnail scale.
+function rulings(c, pattern, gap, width, height) {
+  const line = (x, y, x2, y2) => {c.moveTo(x, y); c.lineTo(x2, y2)};
+  function grid(first, step) {
+    for (let x = first; x < width; x += step) line(x, 0, x, height);
+    for (let y = first; y < height; y += step) line(0, y, width, y);
+  }
+  function stroke(alpha=.62, size=.42) {
+    c.globalAlpha = alpha;
+    c.lineWidth = size;
+    c.stroke();
+    c.beginPath();
+  }
+  c.strokeStyle = c.fillStyle = el('ink').value;
+  c.globalAlpha = .85;
+  const half = gap / 2;
+  switch (pattern) {
+    case '空白': return;
+    case '点阵':
+    case '十字':
+      for (let x = half; x < width; x += gap) {
+        for (let y = half; y < height; y += gap) {
+          if (pattern === '点阵') {
+            c.moveTo(x + .55, y);
+            c.arc(x, y, .55, 0, Math.PI * 2);
+          } else {
+            line(x - 1, y, x + 1, y);
+            line(x, y - 1, x, y + 1);
+          }
+        }
+      }
+      if (pattern === '点阵') c.fill();
+      else stroke(.85);
+      return;
+    case '方格': grid(half, gap); break;
+    case '横线':
+      for (let y = half; y < height; y += gap) line(0, y, width, y);
+      break;
+    case '康奈尔': {
+      const left = width * .28, bottom = height * .8;
+      line(left, 0, left, bottom);
+      line(0, bottom, width, bottom);
+      stroke(.9, .7);
+      for (let y = gap; y < bottom; y += gap) line(left, y, width, y);
+      break;
+    }
+    case '田字格':
+    case '米字格':
+      grid(0, gap);
+      stroke();
+      c.setLineDash([.6, .6]);
+      grid(half, gap);
+      if (pattern === '米字格') {
+        for (let x = 0; x < width; x += gap) {
+          for (let y = 0; y < height; y += gap) {
+            line(x, y, x + gap, y + gap);
+            line(x + gap, y, x, y + gap);
+          }
+        }
+      }
+      return stroke(.42, .32);
+    case '英语四线':
+    case '五线谱': {
+      const n = pattern === '五线谱' ? 5 : 4;
+      for (let top = half; top < height; top += gap * (n + 2)) {
+        for (let i = 0; i < n; i++) line(0, top + i * gap, width, top + i * gap);
+      }
+      break;
+    }
+    case '等距三角': {
+      const offset = height / Math.sqrt(3);
+      for (let y = 0; y < height; y += gap * Math.sqrt(3) / 2) line(0, y, width, y);
+      for (let x = -Math.ceil(offset / gap) * gap; x < width + offset; x += gap) {
+        line(x, 0, x - offset, height);
+        line(x, 0, x + offset, height);
+      }
+      break;
+    }
+    case '工程方格':
+    case '大小方格':
+      grid(half, gap);
+      stroke(.44, .35);
+      grid(half, gap * (pattern === '工程方格' ? 5 : 2));
+      return stroke(.83, .6);
+  }
+  stroke();
+}
 
 function draw() {
   const margin = +el('margin').value;
   const gap = +el('gap').value;
-  const material = el('stock').selectedIndex;
   const pad = document.querySelector('.pad');
   el('width').value = margin + ' mm';
   el('pitch').value = gap + ' mm';
@@ -14,34 +151,28 @@ function draw() {
   document.querySelector('.sheet').style.setProperty('--margin', margin);
   pad.querySelector('.sketch').style.display = el('notes').checked && margin >= 40 ? 'block' : 'none';
   pad.style.background = el('base').value;
-  // Draw the rulings in CSS pixels so fine lines stay legible after rotation.
-  const ink = el('ink').value;
-  const lines = [
-    'none',
-    'radial-gradient(circle,' + ink + 'd0 .8px,transparent 1px)',
-    'linear-gradient(' + ink + '66 .75px,transparent .75px),linear-gradient(90deg,' + ink + '66 .75px,transparent .75px)',
-    'linear-gradient(' + ink + '90 .8px,transparent .8px)',
-    'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path stroke="' + ink + '" stroke-width=".85" d="M5 3v4M3 5h4"/></svg>') + '")'
-  ];
-  pad.style.backgroundImage = lines[style];
-  pad.style.backgroundSize = gap * .252 + 'cqw ' + gap * .252 + 'cqw';
-  const grid = el('grain'), w = grid.width = margin * 3, h = grid.height = 297 * 3;
-  if (!w || !material) return;
+  const grid = el('grain');
+  grid.width = margin * 3;
+  grid.height = 297 * 3;
+  if (!margin) return;
   const c = grid.getContext('2d');
-  let seed = 416;
-  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  c.fillStyle = '#352417';
-  for (let i = 0; i < w * h / 9; i++) {
-    c.globalAlpha = random() * (material === 2 ? .15 : .06);
-    c.fillRect(random() * w, random() * h, material === 4 ? 5 : 2, material === 3 ? 5 : 2);
+  const stock = el('stock').selectedIndex;
+  if (stock) {
+    c.fillStyle = c.createPattern(grainTile(stock), 'repeat');
+    c.fillRect(0, 0, grid.width, grid.height);
   }
+  c.scale(3, 3);
+  rulings(c, el('pattern').value, gap, margin, 297);
 }
+
 function choose(i) {
-  style = i;
+  el('pattern').selectedIndex = i;
   tabs.forEach((t, j) => t.setAttribute('aria-pressed', String(i === j)));
   el('gap').disabled = i === 0;
+  el('ink').disabled = i === 0;
   draw();
 }
+el('pattern').onchange = event => choose(event.target.selectedIndex);
 tabs.forEach((t, i) => t.onclick = () => choose(i));
 for (const id of ['margin', 'gap', 'base', 'ink', 'notes']) el(id).oninput = draw;
 el('stock').onchange = () => {el('base').value = palette[el('stock').selectedIndex]; draw()};
@@ -71,7 +202,7 @@ function toggleNav(open) {
 menu.onclick=()=>toggleNav(!el('nav').classList.contains('open'));
 document.addEventListener('click',event=>{
   if (!event.target.closest('.menu')) toggleNav(false);
-  if (!event.target.closest('.demo')) setOptions(false);
+  if (!event.target.closest('.paper-area')) setOptions(false);
 });
 document.addEventListener('keydown',event=>{
   if(event.key!=='Escape') return;
@@ -97,7 +228,7 @@ const caption=document.querySelector('figcaption');
 buttons('.modes',(index,button)=>{
   const [file,description]=views[index];
   el('screen').src=file+'.png';
-  el('screen').alt='PDF Studio '+button.textContent+'界面';
+  el('screen').alt='页边屿 '+button.textContent+'界面';
   caption.firstChild.textContent=description;
   caption.querySelector('a').hidden=index!==0;
 });
@@ -123,7 +254,7 @@ dialog.onclick=event=>{
 dialog.onclose=()=>zoomed.classList.remove('full-size');
 
 const cli=el('code').textContent;
-const config={mcpServers:{pdf_studio:{command:'/Applications/PDF Studio.app/Contents/MacOS/PDFStudio',args:['--mcp']}}};
+const config={mcpServers:{pdf_studio:{command:'/Applications/页边屿.app/Contents/MacOS/PDFStudio',args:['--mcp']}}};
 const statusLabel=el('copyButton').querySelector('span');
 
 buttons('.clients',index=>{

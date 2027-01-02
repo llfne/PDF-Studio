@@ -125,7 +125,7 @@ struct WindowClient {
     init() throws {
         guard let endpoint = WindowEndpoint.read(),
             CFMessagePortCreateRemote(nil, endpoint.name as CFString) != nil
-        else { throw Problem("请在 PDF Studio 中开启 MCP 窗口控制后再连接") }
+        else { throw Problem("请在 页边屿 中开启 MCP 窗口控制后再连接") }
         self.endpoint = endpoint
     }
 

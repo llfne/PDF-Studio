@@ -248,3 +248,45 @@ extension EngineTests {
         XCTAssertEqual(try Data(contentsOf: input), original)
     }
 }
+
+extension EngineTests {
+    func testStreamedCropOriginMirrorRotationAndBookmarks() throws {
+        let input = try fixture()
+        let page = try XCTUnwrap(MobileEngine.importFile(input).first)
+        let design = Recipe(edges: ["0", "0", "25.4", "0"], mirror: true, note: NotePaper(stock: .cream))
+        for (rotation, x, y) in [(0, 25, 25), (90, 275, 25), (180, 175, 275), (270, 25, 175)] {
+            var copy = page
+            copy.rotation = rotation
+            copy.bookmark = "Test"
+            let url = folder.appendingPathComponent("turn-\(rotation).pdf")
+            var steps = [Double]()
+            try MobileEngine.export([copy, copy], recipe: design, indices: [0,1], to: url, forceStream: true) {
+                steps.append($0)
+            }
+            XCTAssertEqual(steps, steps.sorted())
+            XCTAssertEqual(steps.last, 1)
+            let pages = try MobileEngine.importFile(url)
+            XCTAssertEqual(pages.count, 2)
+            for (i, p) in pages.enumerated() {
+                XCTAssertEqual(p.bookmark, "Test")
+                XCTAssertTrue(p.text.contains("Lake"))
+                let maxSide: CGFloat = rotation % 180 == 0 ? 300 : 372
+                let image = try MobileEngine.preview(p, recipe: Recipe(), index: i, maxPixel: maxSide)
+                let color = try rgb(image, x: x + i * 72, y: y)
+                XCTAssertGreaterThan(color[0], 220)
+                XCTAssertLessThan(color[1], 30)
+                let paper = try rgb(image, x: i == 0 ? Int(image.size.width) - 12 : 12, y: 60)
+                XCTAssertTrue((210...240).contains(paper[2]))
+            }
+        }
+    }
+
+    func testLargeSpaceChecksPreserveReserve() throws {
+        let size: Int64 = 10_809_828_339
+        try StorageBudget.validate(size, free: size + StorageBudget.reserve)
+        XCTAssertThrowsError(try StorageBudget.validate(size, free: size + StorageBudget.reserve - 1))
+        XCTAssertThrowsError(try StorageBudget.validate(0, free: 0))
+        XCTAssertThrowsError(try StorageBudget.validate(Int64.max, free: Int64.max))
+        XCTAssertThrowsError(try StorageBudget.validate(-1, free: Int64.max))
+    }
+}

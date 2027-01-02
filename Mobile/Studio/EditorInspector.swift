@@ -5,6 +5,14 @@ struct EditorInspector: View {
     let compact: Bool
     let close: () -> Void
     @State private var tab = 0
+    @State private var palette: PaletteTab?
+    @State private var chooseSize = false
+    @State private var initialSide: Int?
+    private enum PaletteTab: Int, Identifiable {
+        case pattern, stock, settings
+        var id: Int { rawValue }
+    }
+    private var unit: String { design.relative ? "%" : "mm" }
     @State private var editing = false
     @State private var fieldIndex = 0
     @State private var fieldText = ""
@@ -20,6 +28,7 @@ struct EditorInspector: View {
             HStack {
                 Text("页面设计").font(.headline)
                 Spacer()
+                PaperPresetMenu(studio: studio)
                 Button(action: close) {
                     if compact {
                         Text("完成").fontWeight(.medium).frame(minHeight: 44)
@@ -56,14 +65,18 @@ struct EditorInspector: View {
             }
             .id(tab)
         }
+        .sheet(item: $palette, onDismiss: { initialSide = nil }) { page in
+            PaperPalette(studio: studio, initialTab: page.rawValue, initialSide: initialSide)
+        }
+        .sheet(isPresented: $chooseSize) { TargetPaperView(studio: studio) }
         .alert("调整\(labels[fieldIndex])边距", isPresented: $editing) {
-            TextField("毫米", text: $fieldText).keyboardType(.numbersAndPunctuation)
+            TextField(unit, text: $fieldText).keyboardType(.numbersAndPunctuation)
             Button("取消", role: .cancel) {}
             Button("应用") {
                 if let value = Recipe.parse(fieldText) { setEdge(fieldIndex, value) }
             }.disabled(!validMeasurement)
         } message: {
-            Text("单位为毫米。正数留白，负数裁切。")
+            Text(design.relative ? "左右相对宽度，上下相对高度。30 表示增加 30%。" : "单位为毫米。正数留白，负数裁切。")
         }
         .alert("应用到指定页面", isPresented: $showRange) {
             TextField("例如 1, 3-5", text: $rangeText).keyboardType(.numbersAndPunctuation)
@@ -81,7 +94,7 @@ struct EditorInspector: View {
 
     private var validMeasurement: Bool {
         guard !fieldText.isEmpty, let value = Recipe.parse(fieldText) else { return false }
-        return (-500...500).contains(value)
+        return design.relative ? (-100...500).contains(value) : (-500...500).contains(value)
     }
 
     private var validRange: Bool {
@@ -126,20 +139,58 @@ struct EditorInspector: View {
     }
 
     private func setEdge(_ side: Int, _ value: Double) {
-        change { $0.edges[side] = decimal(value) }
+        change { $0.edges[side] = $0.relative ? decimal(value / 100, 6) : decimal(value) }
+    }
+
+    private func displayedEdge(_ side: Int) -> Double {
+        (Recipe.parse(design.edges[side]) ?? 0) * (design.relative ? 100 : 1)
+    }
+
+    private func proportional(_ enabled: Bool) {
+        guard let page = studio.current, let size = try? MobileEngine.size(
+            page, recipe: Recipe(), index: studio.index) else { return }
+        change { $0.setProportional(enabled, pageSize: size) }
     }
 
     private var margins: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let target = design.paper {
+                Button {
+                    chooseSize = true
+                } label: {
+                    LabeledContent("统一尺寸") {
+                        Text("\(target.width) × \(target.height) mm")
+                    }
+                }
+                Text("原稿居中，过大的页面将裁切。").font(.footnote).foregroundStyle(.secondary)
+                Button("恢复四边调整") { change { $0.paper = nil } }
+            } else {
+                edgeControls
+                Button { chooseSize = true } label: {
+                    Label("统一成品尺寸", systemImage: "rectangle.expand.vertical")
+                        .font(.subheadline).frame(minHeight: 36)
+                }
+            }
+        }.disabled(studio.hasInk)
+    }
+
+    private var edgeControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("四边调整 · mm").font(.subheadline.weight(.semibold))
+                Text("四边调整 · \(unit)").font(.subheadline.weight(.semibold))
                 Spacer()
                 Button("归零") { change { $0.edges = ["0", "0", "0", "0"] } }.font(.subheadline)
             }
             HStack(spacing: 8) {
-                preset("右侧 +60", [0, 0, 60, 0])
-                preset("下方 +40", [0, 0, 0, 40])
-                preset("四边 +10", [10, 10, 10, 10])
+                if design.relative {
+                    preset("右侧 +30%", [0, 0, 30, 0])
+                    preset("下方 +15%", [0, 0, 0, 15])
+                    preset("四边 +5%", [5, 5, 5, 5])
+                } else {
+                    preset("右侧 +60", [0, 0, 60, 0])
+                    preset("下方 +40", [0, 0, 0, 40])
+                    preset("四边 +10", [10, 10, 10, 10])
+                }
             }
             ForEach(0..<4, id: \.self) { i in
                 HStack(spacing: 5) {
@@ -148,22 +199,24 @@ struct EditorInspector: View {
                     Spacer(minLength: 0)
                     Button {
                         fieldIndex = i
-                        fieldText = design.edges[i]
+                        fieldText = decimal(displayedEdge(i))
                         editing = true
                     } label: {
-                        Text(design.edges[i]).font(.body.monospacedDigit().weight(.medium)).lineLimit(1)
+                        Text(decimal(displayedEdge(i))).font(.body.monospacedDigit().weight(.medium)).lineLimit(1)
                             .minimumScaleFactor(0.65).frame(minWidth: 44, minHeight: 44)
                     }
-                    .accessibilityLabel("\(labels[i])边距 \(design.edges[i]) 毫米，点按修改")
+                    .accessibilityLabel("\(labels[i])边距 \(decimal(displayedEdge(i))) \(unit)，点按修改")
                     Stepper(
                         "\(labels[i])边距",
                         value: Binding(
-                            get: { Recipe.parse(design.edges[i]) ?? 0 },
-                            set: { setEdge(i, $0) }), in: -500...500, step: 1
+                            get: { displayedEdge(i) },
+                            set: { setEdge(i, $0) }), in: (design.relative ? -100 : -500)...500, step: 1
                     ).labelsHidden()
                 }
             }
             Text("点按数值精确输入，负数向内裁切。").font(.footnote).foregroundStyle(.secondary)
+            Toggle("按原页比例调整", isOn: Binding(get: { design.relative }, set: proportional))
+                .font(.subheadline)
             Toggle(
                 "偶数页左右镜像", isOn: Binding(get: { design.mirror }, set: { value in change { $0.mirror = value } })
             )
@@ -174,7 +227,9 @@ struct EditorInspector: View {
 
     private func preset(_ name: String, _ edges: [Int]) -> some View {
         Button {
-            change { $0.edges = edges.map(String.init) }
+            change { recipe in
+                recipe.edges = edges.map { recipe.relative ? decimal(Double($0) / 100, 6) : String($0) }
+            }
         } label: {
             Text(name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.72)
                 .frame(maxWidth: .infinity, minHeight: 38)
@@ -184,104 +239,54 @@ struct EditorInspector: View {
 
     private var paper: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("笔记纸样").font(.subheadline.weight(.semibold))
-            HStack(spacing: 4) {
-                ForEach(MobilePattern.allCases, id: \.self) { pattern in
-                    let active = note.pattern == pattern
-                    Button {
-                        changeNote { $0.pattern = pattern }
-                    } label: {
-                        VStack(spacing: 5) {
-                            swatch(pattern)
-                                .frame(height: 44)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 7)
-                                        .stroke(
-                                            active ? Color.accentColor : .secondary.opacity(0.24),
-                                            lineWidth: active ? 2 : 1))
-                            Text(pattern.rawValue).font(.caption).foregroundStyle(
-                                active ? Color.accentColor : .primary)
+            HStack {
+                Text("笔记纸").font(.subheadline.weight(.semibold))
+                Spacer()
+                Button("编辑纸样") { palette = .pattern }.font(.subheadline)
+            }
+            if note.divided, let zones = note.zones {
+                HStack(spacing: 6) {
+                    ForEach(0..<4, id: \.self) { i in
+                        Button { initialSide = i; palette = .pattern } label: {
+                            VStack(spacing: 4) {
+                                PaperSample(note: zones[i]).frame(height: 43)
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.23)))
+                                Text(labels[i]).font(.caption)
+                            }
                         }
-                    }.accessibilityAddTraits(active ? .isSelected : [])
+                    }
+                }
+            } else {
+                HStack(spacing: 10) {
+                    Button { palette = .pattern } label: {
+                        PaperSample(note: note).frame(width: 73, height: 73)
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.23)))
+                    }.accessibilityLabel("选择纸样")
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button { palette = .pattern } label: {
+                            LabeledContent("纸样") { Text(note.pattern.rawValue) }
+                                .frame(minHeight: 38).contentShape(Rectangle())
+                        }
+                        Button { palette = .stock } label: {
+                            LabeledContent("材质") { Text(note.stock.label) }
+                                .frame(minHeight: 38).contentShape(Rectangle())
+                        }
+                    }.font(.subheadline)
+                }
+                if note.pattern != .plain {
+                    Stepper(
+                        "间距  \(decimal(note.gap, 1)) mm",
+                        value: Binding(
+                            get: { note.gap }, set: { value in changeNote { $0.gap = value } }), in: 2...18, step: 0.5
+                    ).font(.subheadline.monospacedDigit())
                 }
             }
-            if note.pattern != .plain {
-                Stepper(
-                    "间距   \(decimal(note.gap, 1)) mm",
-                    value: Binding(
-                        get: { note.gap }, set: { value in changeNote { $0.gap = value } }), in: 2...18, step: 0.5
-                )
-                .font(.subheadline.monospacedDigit())
-            }
-            Text("纸张底色").font(.subheadline.weight(.semibold)).padding(.top, 4)
-            HStack(spacing: 7) {
-                ForEach(MobileStock.allCases, id: \.self) { stock in
-                    let active = note.stock == stock
-                    Button {
-                        changeNote { $0.stock = stock }
-                    } label: {
-                        VStack(spacing: 5) {
-                            RoundedRectangle(cornerRadius: 7).fill(color(stock))
-                                .frame(height: 36)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 7)
-                                        .stroke(
-                                            active ? Color.accentColor : .secondary.opacity(0.24),
-                                            lineWidth: active ? 2 : 1))
-                            Text(stock.rawValue).font(.caption).foregroundStyle(
-                                active ? Color.accentColor : .primary)
-                        }
-                    }.accessibilityAddTraits(active ? .isSelected : [])
-                }
+            Button { palette = .settings } label: {
+                Label("颜色、参数与分区", systemImage: "slider.horizontal.3")
+                    .frame(minHeight: 35).font(.subheadline)
             }
             Text("纸样只绘制在新增的留白区。").font(.footnote).foregroundStyle(.secondary)
         }
-    }
-
-    private func color(_ stock: MobileStock) -> Color {
-        Color(
-            red: Double(stock.rgb >> 16) / 255, green: Double(stock.rgb >> 8 & 255) / 255,
-            blue: Double(stock.rgb & 255) / 255)
-    }
-
-    private func swatch(_ pattern: MobilePattern) -> some View {
-        Canvas { ctx, size in
-            let line = GraphicsContext.Shading.color(Color(red: 0.38, green: 0.5, blue: 0.66).opacity(0.7))
-            var path = Path()
-            let xs = stride(from: CGFloat(5), to: size.width, by: 8)
-            let ys = stride(from: CGFloat(5), to: size.height, by: 8)
-            if pattern == .squares || pattern == .lines {
-                for y in ys {
-                    path.move(to: CGPoint(x: 0, y: y))
-                    path.addLine(to: CGPoint(x: size.width, y: y))
-                }
-                if pattern == .squares {
-                    for x in xs {
-                        path.move(to: CGPoint(x: x, y: 0))
-                        path.addLine(to: CGPoint(x: x, y: size.height))
-                    }
-                }
-            } else if pattern != .plain {
-                for y in ys {
-                    for x in xs {
-                        if pattern == .dots {
-                            path.addEllipse(in: CGRect(x: x - 0.8, y: y - 0.8, width: 1.6, height: 1.6))
-                        } else {
-                            path.move(to: CGPoint(x: x - 2, y: y))
-                            path.addLine(to: CGPoint(x: x + 2, y: y))
-                            path.move(to: CGPoint(x: x, y: y - 2))
-                            path.addLine(to: CGPoint(x: x, y: y + 2))
-                        }
-                    }
-                }
-            }
-            if pattern == .dots {
-                ctx.fill(path, with: line)
-            } else {
-                ctx.stroke(path, with: line, lineWidth: 0.7)
-            }
-        }
-        .background(color(note.stock)).clipShape(RoundedRectangle(cornerRadius: 7))
     }
 
     private var pageScope: some View {

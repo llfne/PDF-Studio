@@ -143,7 +143,7 @@ struct SettingsPanel: View {
             if save {
                 let p = NSSavePanel()
                 p.allowedContentTypes = [.json]
-                p.nameFieldStringValue = templates ? "PDF Studio 纸张模板.json" : "PDF Studio 设置.json"
+                p.nameFieldStringValue = templates ? "页边屿 纸张模板.json" : "页边屿 设置.json"
                 guard p.runModal() == .OK, let url = p.url else { return }
                 var config = model.prefs
                 config.destination = ""
@@ -253,7 +253,7 @@ struct SettingsPanel: View {
             } message: {
                 Text("保留文稿、工作副本和收藏的纸张预设。")
             }
-            .alert("PDF Studio", isPresented: Binding(get: { !message.isEmpty }, set: { if !$0 { message = "" } }))
+            .alert("页边屿", isPresented: Binding(get: { !message.isEmpty }, set: { if !$0 { message = "" } }))
         {
             Button("好") { message = "" }
         } message: {

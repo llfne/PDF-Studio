@@ -18,7 +18,7 @@ xcrun swift -module-cache-path build/modules Design/installer.swift
 mkdir -p dist/Archive.noindex build/Products.noindex
 stage=$(mktemp -d "$PWD/build/Products.noindex/package.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
-app="$stage/PDF Studio.app"
+app="$stage/页边屿.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
 mkdir -p "$app/Contents/Frameworks"
@@ -36,19 +36,19 @@ codesign --force --sign - "$app/Contents/MacOS/FontEngine"
 codesign --force --sign - "$app/Contents/MacOS/PDFEngine"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
-name="PDF-Studio-$version-arm64.dmg"
-"$py" -m dmgbuild -s Design/dmg.py -D "app=$app" "PDF Studio $version" "$stage/$name"
+name="MarginIsle-$version-arm64.dmg"
+"$py" -m dmgbuild -s Design/dmg.py -D "app=$app" "页边屿 $version" "$stage/$name"
 hdiutil verify "$stage/$name"
 sum="SHA256SUMS-$version.txt"
 (cd "$stage" && shasum -a 256 "$name" > "$sum")
 # Publish only the image and its checksum. Keep previous releases out of Spotlight.
 archive=
-for old in dist/PDF-Studio-*-arm64.dmg; do
+for old in dist/MarginIsle-*-arm64.dmg; do
   [[ -f "$old" ]] || continue
   if [[ -z "$archive" ]]; then
     archive=$(mktemp -d "dist/Archive.noindex/$(date +%Y%m%d-%H%M%S).XXXXXXXX")
   fi
-  prev=${old#dist/PDF-Studio-}
+  prev=${old#dist/MarginIsle-}
   checksum="dist/SHA256SUMS-${prev%-arm64.dmg}.txt"
   mv "$old" "$archive/"
   if [[ -f "$checksum" ]]; then mv "$checksum" "$archive/"; fi
